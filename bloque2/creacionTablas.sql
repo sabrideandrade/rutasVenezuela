@@ -1,4 +1,3 @@
-
 --    Usan IF NOT EXISTS para permitir pruebas independientes sin borrar las
 --    tablas definitivas de Leonardo cuando se integre todo el proyecto.
 
