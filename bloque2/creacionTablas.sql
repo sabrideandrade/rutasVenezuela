@@ -1,5 +1,4 @@
 
--- 0. TABLAS DE APOYO TEMPORALES DEL BLOQUE 3 (Via y ParadaTransporte)
 --    Usan IF NOT EXISTS para permitir pruebas independientes sin borrar las
 --    tablas definitivas de Leonardo cuando se integre todo el proyecto.
 
