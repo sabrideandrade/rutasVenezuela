@@ -1,187 +1,145 @@
--- 1. CREACIÓN DE ROLES DEL NEGOCIO (Idempotente)
+-- Implementacion de roles, cuentas con inicio de sesion y privilegios sobre objetos
 
-do $$
-begin
-    if not exists (select 1 from pg_roles where rolname = 'rol_visitante') then
-        create role rol_visitante nologin;
-    end if;
-
-    if not exists (select 1 from pg_roles where rolname = 'rol_guia') then
-        create role rol_guia nologin;
-    end if;
-
-    if not exists (select 1 from pg_roles where rolname = 'rol_comercio') then
-        create role rol_comercio nologin;
-    end if;
-
-    if not exists (select 1 from pg_roles where rolname = 'rol_institucion') then
-        create role rol_institucion nologin;
-    end if;
-
-    if not exists (select 1 from pg_roles where rolname = 'rol_administrador') then
-        create role rol_administrador nologin;
-    end if;
-end;
-$$;
-
--- 2. REVOCACIÓN DE PRIVILEGIOS POR DEFECTO AL ROL PUBLIC (Principio de mínimo privilegio)
-
-revoke all on schema public from public;
-grant usage on schema public to rol_visitante, rol_guia, rol_comercio, rol_institucion, rol_administrador;
-
-
--- 3. PRIVILEGIOS SOBRE OBJETOS DEL BLOQUE 2 (Rutas, Guías, Evaluaciones, Credenciales)
-
-
--- 3.1 ROL VISITANTE:
--- Consulta catálogos, crea rutas dinámicas, registra recorridos/visitas,
--- publica evaluaciones (sin UPDATE ni DELETE) y adquiere/cancela credenciales (sin DELETE).
-grant select on
-    ruta, "rutaFija", "rutaDinamica", "preferenciaTransporte", tematica,
-    "guiaRuta", "especialidadGuia", "idiomaGuia", etapa,
-    recorrido, "visitaHito", evaluacion, servicio,
-    experiencia, "experienciaHito", "experienciaServicio", credencial
-to rol_visitante;
-
-grant insert, update, delete on
-    ruta, "rutaDinamica", "preferenciaTransporte", tematica, etapa
-to rol_visitante;
-
-grant insert, update on recorrido to rol_visitante;
-grant insert on "visitaHito" to rol_visitante;
-grant insert on evaluacion to rol_visitante;          -- Inmutable: sin UPDATE ni DELETE
-grant insert, update on credencial to rol_visitante;  -- Comprobante: sin DELETE
-
-grant execute on procedure sp_crear_ruta_completa(
-    varchar, varchar, varchar, numeric, time, varchar, varchar, varchar, varchar, jsonb, text[], text[]
-) to rol_visitante;
-grant execute on function fn_itinerario_ruta(varchar, varchar, varchar) to rol_visitante;
-
--- 3.2 ROL GUÍA:
--- Gestiona rutas fijas y sus etapas, actualiza su perfil de idiomas/especialidades,
--- consulta recorridos/experiencias y valida credenciales digitales.
-grant select on
-    ruta, "rutaFija", "rutaDinamica", "preferenciaTransporte", tematica,
-    "guiaRuta", "especialidadGuia", "idiomaGuia", etapa,
-    recorrido, evaluacion, servicio, experiencia,
-    "experienciaHito", "experienciaServicio", credencial
-to rol_guia;
-
-grant insert, update, delete on
-    ruta, "rutaFija", tematica, "guiaRuta", etapa,
-    "especialidadGuia", "idiomaGuia"
-to rol_guia;
-
-grant update on credencial to rol_guia;               -- Solo cambia estado a 'canjeado'
-
-grant execute on procedure sp_crear_ruta_completa(
-    varchar, varchar, varchar, numeric, time, varchar, varchar, varchar, varchar, jsonb, text[], text[]
-) to rol_guia;
-grant execute on procedure sp_canjear_credencial(varchar, integer) to rol_guia;
-grant execute on function fn_itinerario_ruta(varchar, varchar, varchar) to rol_guia;
-
--- 3.3 ROL COMERCIO:
--- Gestiona su catálogo de servicios y experiencias promocionales,
--- consulta rutas/evaluaciones y valida credenciales de sus servicios.
-grant select on
-    ruta, "rutaFija", tematica, "guiaRuta", etapa,
-    evaluacion, servicio, experiencia,
-    "experienciaHito", "experienciaServicio", credencial
-to rol_comercio;
-
-grant insert, update, delete on
-    servicio, experiencia, "experienciaHito", "experienciaServicio"
-to rol_comercio;
-
-grant update on credencial to rol_comercio;           -- Solo cambia estado a 'canjeado'
-
-grant execute on procedure sp_canjear_credencial(varchar, integer) to rol_comercio;
-grant execute on function fn_itinerario_ruta(varchar, varchar, varchar) to rol_comercio;
-
--- 3.4 ROL INSTITUCIÓN:
--- Supervisa calidad, seguridad, rutas y ejecuta reportes estratégicos (REP04).
-grant select on
-    ruta, "rutaFija", "rutaDinamica", "preferenciaTransporte", tematica,
-    "guiaRuta", "especialidadGuia", "idiomaGuia", etapa,
-    recorrido, "visitaHito", evaluacion, servicio,
-    experiencia, "experienciaHito", "experienciaServicio", credencial
-to rol_institucion;
-
-grant execute on function fn_itinerario_ruta(varchar, varchar, varchar) to rol_institucion;
-grant execute on function fn_ranking_rutas(varchar, varchar, integer) to rol_institucion;
-
--- 3.5 ROL ADMINISTRADOR:
--- Control operativo total, depuración de reseñas fraudulentas (HU-43) y reportes.
-grant select, insert, update, delete on
-    ruta, "rutaFija", "rutaDinamica", "preferenciaTransporte", tematica,
-    "guiaRuta", "especialidadGuia", "idiomaGuia", etapa,
-    recorrido, "visitaHito", servicio,
-    experiencia, "experienciaHito", "experienciaServicio"
-to rol_administrador;
-
-grant select, delete on evaluacion to rol_administrador; -- HU-43: elimina reseña fraudulenta, sin UPDATE
-grant select, update on credencial to rol_administrador; -- Sin DELETE por regla financiera
-
-grant execute on all procedures in schema public to rol_administrador;
-grant execute on all functions in schema public to rol_administrador;
-
-
--- 4. PRIVILEGIOS SOBRE TABLAS DE APOYO Y BLOQUES 1 Y 3 (Condicional seguro)
+-- 0. LIMPIEZA SEGURA DE ROLES Y CUENTAS DE APLICACION
 
 do $$
 declare
-    v_tabla text;
-    v_tablas_lectura text[] := array[
-        'usuario', 'visitante', 'guia', 'comercio', 'institucion', 'administrador',
-        'estado', 'municipio', 'parroquia', 'categoria', 'hito', 'horarioHito',
-        'hitoCategoria', 'actividadCultural', 'puntoAnclaje',
-        'via', 'tramo', 'paradaTransporte', 'incidencia'
+    vRol text;
+    vRoles text[] := array[
+        'usr_visitante_app', 'usr_guia_app', 'usr_comercio_app',
+        'usr_institucion_app', 'usr_admin_app',
+        'rol_visitante', 'rol_guia', 'rol_comercio',
+        'rol_institucion', 'rol_administrador'
     ];
 begin
-    foreach v_tabla in array v_tablas_lectura
-    loop
-        if exists (
-            select 1 from information_schema.tables
-            where table_schema = 'public' and table_name = v_tabla
-        ) then
-            execute format(
-                'grant select on table %I to rol_visitante, rol_guia, rol_comercio, rol_institucion, rol_administrador;',
-                v_tabla
-            );
+    foreach vRol in array vRoles loop
+        if exists (select 1 from pg_roles where rolname = vRol) then
+            execute format('reassign owned by %I to current_user', vRol);
+            execute format('drop owned by %I', vRol);
+            execute format('drop role %I', vRol);
         end if;
     end loop;
-end;
+end
 $$;
 
 
--- 5. CUENTAS DE USUARIO DE BASE DE DATOS Y ASIGNACIÓN DE ROLES (DCL)
+-- 1. CREACION DE ROLES POR ACTOR DE NEGOCIO
 
-do $$
-begin
-    if not exists (select 1 from pg_roles where rolname = 'usr_visitante_demo') then
-        create user usr_visitante_demo with password 'Visitante_RV_2026!';
-    end if;
+create role rol_visitante nologin;
+create role rol_guia nologin;
+create role rol_comercio nologin;
+create role rol_institucion nologin;
+create role rol_administrador nologin;
 
-    if not exists (select 1 from pg_roles where rolname = 'usr_guia_demo') then
-        create user usr_guia_demo with password 'Guia_RV_2026!';
-    end if;
+grant usage on schema public to rol_visitante, rol_guia, rol_comercio, rol_institucion, rol_administrador;
+grant usage, select on all sequences in schema public to rol_visitante, rol_guia, rol_comercio, rol_institucion, rol_administrador;
 
-    if not exists (select 1 from pg_roles where rolname = 'usr_comercio_demo') then
-        create user usr_comercio_demo with password 'Comercio_RV_2026!';
-    end if;
 
-    if not exists (select 1 from pg_roles where rolname = 'usr_institucion_demo') then
-        create user usr_institucion_demo with password 'Institucion_RV_2026!';
-    end if;
+-- 2. PRIVILEGIOS SOBRE OBJETOS: ROL_VISITANTE
 
-    if not exists (select 1 from pg_roles where rolname = 'usr_admin_demo') then
-        create user usr_admin_demo with password 'Admin_RV_2026!';
-    end if;
-end;
-$$;
+grant select on table estado, municipio, parroquia, categoria, hito, via, "paradaTransporte" to rol_visitante;
+grant select on table guia, "especialidadGuia", "idiomaGuia", "guiaRuta", "rutaFija", servicio, experiencia, "experienciaHito", "experienciaServicio" to rol_visitante;
 
-grant rol_visitante     to usr_visitante_demo;
-grant rol_guia          to usr_guia_demo;
-grant rol_comercio      to usr_comercio_demo;
-grant rol_institucion   to usr_institucion_demo;
-grant rol_administrador to usr_admin_demo;
+-- Perfil propio de visitante (HU-01, HU-06)
+grant select, insert, update on table usuario, visitante to rol_visitante;
+grant select, insert, update, delete on table "nombreVisitante", "apellidoVisitante" to rol_visitante;
+
+-- Rutas dinamicas propias (HU-30)
+grant select, insert, update, delete on table ruta, "rutaDinamica", "preferenciaTransporte", "categoriaTematica", etapa to rol_visitante;
+
+-- Recorridos y visitas a hitos (HU-35)
+grant select, insert, update on table recorrido to rol_visitante;
+grant select, insert on table "visitaHito" to rol_visitante;
+
+-- Evaluaciones: inmutables, sin UPDATE ni DELETE (HU-40, HU-41, HU-42)
+grant select, insert on table evaluacion to rol_visitante;
+
+-- Credenciales digitales: adquirir y cancelar, nunca eliminar (HU-49, HU-50, HU-52)
+grant select, insert on table credencial to rol_visitante;
+grant update ("estadoPase") on table credencial to rol_visitante;
+
+grant execute on procedure sp_crear_ruta_completa(varchar, varchar, varchar, integer, time, varchar, varchar, varchar, varchar, jsonb, text[], text[]) to rol_visitante;
+grant execute on function fn_buscar_rutas(varchar, varchar, varchar, varchar, varchar, varchar, varchar, varchar, integer, integer) to rol_visitante;
+grant execute on function fn_itinerario_ruta(varchar, varchar, varchar) to rol_visitante;
+
+
+-- 3. PRIVILEGIOS SOBRE OBJETOS: ROL_GUIA
+
+grant select on table estado, municipio, parroquia, categoria, hito, via, "paradaTransporte" to rol_guia;
+grant select on table recorrido, evaluacion, experiencia, "experienciaHito", "experienciaServicio", credencial to rol_guia;
+
+-- Perfil propio de guia (HU-02, HU-06)
+grant select, insert, update on table usuario, guia to rol_guia;
+grant select, insert, update, delete on table "especialidadGuia", "idiomaGuia" to rol_guia;
+
+-- Rutas fijas y etapas (HU-29, HU-31, HU-33)
+grant select, insert, update on table ruta to rol_guia;
+grant select, insert on table "rutaFija" to rol_guia;
+grant select, insert, update, delete on table "categoriaTematica", etapa to rol_guia;
+grant select, insert, delete on table "guiaRuta" to rol_guia;
+
+-- Creacion atomica de rutas, canje de credenciales y consultas (HU-29, HU-51)
+grant execute on procedure sp_crear_ruta_completa(varchar, varchar, varchar, integer, time, varchar, varchar, varchar, varchar, jsonb, text[], text[]) to rol_guia;
+grant execute on procedure sp_canjear_credencial(varchar, varchar) to rol_guia;
+grant execute on function fn_buscar_rutas(varchar, varchar, varchar, varchar, varchar, varchar, varchar, varchar, integer, integer) to rol_guia;
+grant execute on function fn_itinerario_ruta(varchar, varchar, varchar) to rol_guia;
+
+
+-- 4. PRIVILEGIOS SOBRE OBJETOS: ROL_COMERCIO
+
+grant select on table estado, municipio, parroquia, categoria, hito, ruta, "rutaFija", etapa, guia, "guiaRuta", evaluacion, credencial to rol_comercio;
+
+-- Perfil comercial (HU-03, HU-06)
+grant select, insert, update on table usuario, comercio to rol_comercio;
+
+-- Servicios y experiencias promocionales (HU-44 a HU-48)
+grant select, insert, update, delete on table servicio, experiencia, "experienciaHito", "experienciaServicio" to rol_comercio;
+
+-- Canje de credenciales y consultas (HU-51)
+grant execute on procedure sp_canjear_credencial(varchar, varchar) to rol_comercio;
+grant execute on function fn_buscar_rutas(varchar, varchar, varchar, varchar, varchar, varchar, varchar, varchar, integer, integer) to rol_comercio;
+grant execute on function fn_itinerario_ruta(varchar, varchar, varchar) to rol_comercio;
+
+
+-- 5. PRIVILEGIOS SOBRE OBJETOS: ROL_INSTITUCION
+
+grant select on table estado, municipio, parroquia, categoria, ruta, "rutaFija", "rutaDinamica", etapa, recorrido, evaluacion, guia to rol_institucion;
+grant select, insert, update, delete on table hito to rol_institucion;
+grant select, insert, update on table via, "paradaTransporte" to rol_institucion;
+grant select, insert, update on table usuario to rol_institucion;
+
+grant execute on function fn_buscar_rutas(varchar, varchar, varchar, varchar, varchar, varchar, varchar, varchar, integer, integer) to rol_institucion;
+grant execute on function fn_itinerario_ruta(varchar, varchar, varchar) to rol_institucion;
+grant execute on function fn_ranking_rutas(varchar, varchar, integer) to rol_institucion;
+
+
+-- 6. PRIVILEGIOS SOBRE OBJETOS: ROL_ADMINISTRADOR
+
+grant select, insert, update, delete on table usuario, visitante, "nombreVisitante", "apellidoVisitante", comercio, guia, "especialidadGuia", "idiomaGuia" to rol_administrador;
+grant select, insert, update, delete on table estado, municipio, parroquia, categoria, hito, via, "paradaTransporte" to rol_administrador;
+grant select, insert, update, delete on table ruta, "rutaFija", "categoriaTematica", "guiaRuta", etapa to rol_administrador;
+grant select, update, delete on table "rutaDinamica", "preferenciaTransporte" to rol_administrador;
+grant select on table recorrido, "visitaHito", servicio, experiencia, "experienciaHito", "experienciaServicio", credencial to rol_administrador;
+
+-- Moderacion de evaluaciones: puede borrar fraudulentas, nunca editarlas (HU-43)
+grant select, delete on table evaluacion to rol_administrador;
+
+grant execute on procedure sp_crear_ruta_completa(varchar, varchar, varchar, integer, time, varchar, varchar, varchar, varchar, jsonb, text[], text[]) to rol_administrador;
+grant execute on function fn_buscar_rutas(varchar, varchar, varchar, varchar, varchar, varchar, varchar, varchar, integer, integer) to rol_administrador;
+grant execute on function fn_itinerario_ruta(varchar, varchar, varchar) to rol_administrador;
+grant execute on function fn_ranking_rutas(varchar, varchar, integer) to rol_administrador;
+
+
+-- 7. CREACION DE CUENTAS DE CONEXION POR ROL
+
+create role usr_visitante_app with login password 'RutasVis2026#';
+create role usr_guia_app with login password 'RutasGuia2026#';
+create role usr_comercio_app with login password 'RutasCom2026#';
+create role usr_institucion_app with login password 'RutasInst2026#';
+create role usr_admin_app with login password 'RutasAdm2026#';
+
+grant rol_visitante to usr_visitante_app;
+grant rol_guia to usr_guia_app;
+grant rol_comercio to usr_comercio_app;
+grant rol_institucion to usr_institucion_app;
+grant rol_administrador to usr_admin_app;
