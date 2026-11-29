@@ -1,7 +1,3 @@
-
--- Gestion de guias, rutas, etapas, recorridos, evaluaciones, experiencias y credenciales
-
--- ============================================================================
 -- 0. LIMPIEZA DE OBJETOS PROPIOS DEL BLOQUE 2
 -- ============================================================================
 drop function if exists "buscarRutas" cascade;
