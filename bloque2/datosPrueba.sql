@@ -1,393 +1,368 @@
--- 1. DATOS BASE DE TERRITORIO, CATEGORÍAS E HITOS (Referencia Bloque 1)
+-- Carga de datos de prueba ampliados y verificados contra todas las reglas
 
-insert into estado ("nombreEstado") values
-    ('Distrito Capital'),
-    ('Mérida'),
-    ('Bolívar'),
-    ('Falcón'),
-    ('Nueva Esparta'),
-    ('Sucre')
+begin;
+
+truncate table credencial, "experienciaServicio", "experienciaHito", experiencia, servicio,
+               evaluacion, "visitaHito", recorrido, etapa, "guiaRuta", "categoriaTematica",
+               "preferenciaTransporte", "rutaDinamica", "rutaFija", ruta,
+               "idiomaGuia", "especialidadGuia", guia restart identity cascade;
+
+
+-- 1. DATOS DE APOYO EXTERNO (IDEMPOTENTES CON ON CONFLICT DO NOTHING)
+
+insert into estado values
+('Distrito Capital'),
+('Merida'),
+('Falcon'),
+('Bolivar'),
+('Nueva Esparta')
 on conflict ("nombreEstado") do nothing;
 
-insert into municipio ("nombreEstado", "nombreMunicipio") values
-    ('Distrito Capital', 'Libertador'),
-    ('Mérida', 'Libertador'),
-    ('Bolívar', 'Caroní'),
-    ('Falcón', 'Miranda'),
-    ('Nueva Esparta', 'Arismendi'),
-    ('Sucre', 'Benítez')
+insert into municipio values
+('Distrito Capital', 'Libertador'),
+('Merida', 'Libertador'),
+('Falcon', 'Miranda'),
+('Bolivar', 'Gran Sabana'),
+('Nueva Esparta', 'Maneiro')
 on conflict ("nombreEstado", "nombreMunicipio") do nothing;
 
-insert into parroquia ("nombreEstado", "nombreMunicipio", "nombreParroquia") values
-    ('Distrito Capital', 'Libertador', 'Catedral'),
-    ('Distrito Capital', 'Libertador', 'Altagracia'),
-    ('Mérida', 'Libertador', 'El Sagrario'),
-    ('Bolívar', 'Caroní', 'Cachamay'),
-    ('Falcón', 'Miranda', 'Santa Ana'),
-    ('Nueva Esparta', 'Arismendi', 'La Asunción'),
-    ('Sucre', 'Benítez', 'El Pilar')
+insert into parroquia values
+('Distrito Capital', 'Libertador', 'Catedral'),
+('Distrito Capital', 'Libertador', 'Altagracia'),
+('Distrito Capital', 'Libertador', '23 de Enero'),
+('Merida', 'Libertador', 'El Sagrario'),
+('Merida', 'Libertador', 'Milla'),
+('Falcon', 'Miranda', 'Santa Ana'),
+('Bolivar', 'Gran Sabana', 'Santa Elena de Uairen'),
+('Nueva Esparta', 'Maneiro', 'Pampatar')
 on conflict ("nombreEstado", "nombreMunicipio", "nombreParroquia") do nothing;
 
-insert into categoria ("nombreCategoria", descripcion) values
-    ('Histórico', 'Monumentos, cascos coloniales y sitios históricos'),
-    ('Natural', 'Parques nacionales, saltos de agua y montañas'),
-    ('Cultural', 'Museos, teatros y manifestaciones artísticas'),
-    ('Gastronómico', 'Mercados tradicionales, haciendas de cacao y rutas culinarias')
+insert into categoria values
+('Historico', 'Lugares asociados a hechos o personajes de la historia de Venezuela'),
+('Religioso', 'Iglesias, catedrales y lugares de devocion'),
+('Natural', 'Parques, paisajes y espacios naturales'),
+('Museo', 'Espacios con exposiciones permanentes o temporales'),
+('Arquitectonico', 'Edificaciones de valor arquitectonico'),
+('Plaza publica', 'Plazas y espacios abiertos de encuentro'),
+('Gastronomico', 'Espacios vinculados a la cultura culinaria venezolana')
 on conflict ("nombreCategoria") do nothing;
 
-insert into hito (
-    "nombreEstado", "nombreMunicipio", "nombreParroquia", "nombreHito",
-    "estadoOperativo", "estadoConservacion", "libreAcceso",
-    latitud, longitud, elevacion, "alturaEstructura"
-) values
-    ('Distrito Capital', 'Libertador', 'Catedral', 'Plaza Bolívar de Caracas',
-     'disponible', 'bueno', true, 10.506060, -66.914610, 920.00, 0),
-    ('Distrito Capital', 'Libertador', 'Catedral', 'Casa Natal del Libertador',
-     'disponible', 'excelente', false, 10.504850, -66.913520, 918.00, 8.50),
-    ('Distrito Capital', 'Libertador', 'Altagracia', 'Panteón Nacional',
-     'disponible', 'excelente', false, 10.512220, -66.911940, 945.00, 22.00),
-    ('Mérida', 'Libertador', 'El Sagrario', 'Teleférico Mukumbarí Estación Barinitas',
-     'disponible', 'excelente', false, 8.594440, -71.140830, 1577.00, 15.00),
-    ('Mérida', 'Libertador', 'El Sagrario', 'Plaza Las Heroínas',
-     'disponible', 'bueno', true, 8.594900, -71.141500, 1580.00, 0),
-    ('Bolívar', 'Caroní', 'Cachamay', 'Parque Cachamay',
-     'disponible', 'bueno', false, 8.308890, -62.712500, 65.00, 0),
-    ('Bolívar', 'Caroní', 'Cachamay', 'Parque La Llovizna',
-     'disponible', 'excelente', true, 8.316670, -62.668330, 58.00, 0),
-    ('Sucre', 'Benítez', 'El Pilar', 'Hacienda La Concepción',
-     'disponible', 'excelente', false, 10.541200, -63.160500, 85.00, 5.00),
-    ('Sucre', 'Benítez', 'El Pilar', 'Casa del Cacao',
-     'disponible', 'excelente', false, 10.543500, -63.158200, 90.00, 6.00)
+insert into hito values
+('Distrito Capital', 'Libertador', 'Catedral', 'Plaza Bolivar de Caracas', 'disponible', 'bueno', true, 10.506100, -66.914600, 900, 0),
+('Distrito Capital', 'Libertador', 'Catedral', 'Catedral de Caracas', 'disponible', 'bueno', false, 10.506200, -66.913900, 900, 30),
+('Distrito Capital', 'Libertador', 'Catedral', 'Casa Natal del Libertador', 'disponible', 'bueno', false, 10.505300, -66.913200, 900, 8),
+('Distrito Capital', 'Libertador', 'Altagracia', 'Panteon Nacional', 'disponible', 'bueno', false, 10.514400, -66.911500, 930, 25),
+('Distrito Capital', 'Libertador', '23 de Enero', 'Cuartel de la Montana', 'disponible', 'regular', false, 10.508400, -66.926200, 950, 12),
+('Merida', 'Libertador', 'El Sagrario', 'Plaza Bolivar de Merida', 'disponible', 'bueno', true, 8.598100, -71.145200, 1630, 0),
+('Merida', 'Libertador', 'El Sagrario', 'Catedral Basilica de Merida', 'disponible', 'bueno', false, 8.597600, -71.144900, 1630, 35),
+('Merida', 'Libertador', 'Milla', 'Teleferico Mukumbari', 'disponible', 'bueno', false, 8.589900, -71.152300, 1577, 0),
+('Falcon', 'Miranda', 'Santa Ana', 'Casco Historico de Coro', 'disponible', 'bueno', true, 11.409200, -69.677800, 20, 0),
+('Falcon', 'Miranda', 'Santa Ana', 'Medanos de Coro', 'disponible', 'bueno', false, 11.425000, -69.671000, 15, 0),
+('Bolivar', 'Gran Sabana', 'Santa Elena de Uairen', 'Salto Kama', 'disponible', 'bueno', false, 5.424100, -61.224800, 1020, 0),
+('Nueva Esparta', 'Maneiro', 'Pampatar', 'Castillo San Carlos de Borromeo', 'disponible', 'bueno', false, 10.996900, -63.796300, 12, 14)
 on conflict ("nombreEstado", "nombreMunicipio", "nombreParroquia", "nombreHito") do nothing;
 
--- ============================================================================
--- 2. VÍAS Y PARADAS DE TRANSPORTE (Referencia Bloque 3)
--- ============================================================================
-insert into via ("codigoVia", "nombreVia", "tipoVia", "condicionTerreno", desnivel, "estadoVia") values
-    ('VIA-CCS-01', 'Bulevar Panteón', 'peatonal', 'adoquinado', 12.50, 'habilitada'),
-    ('VIA-CCS-02', 'Avenida Universidad', 'vehicular', 'asfaltado', 5.00, 'habilitada'),
-    ('VIA-MER-01', 'Calle 24 Rangel', 'mixta', 'asfaltado', 35.00, 'habilitada'),
-    ('VIA-BOL-01', 'Avenida Guayana', 'vehicular', 'asfaltado', 4.00, 'habilitada'),
-    ('VIA-SUC-01', 'Carretera Carúpano - El Pilar', 'vehicular', 'asfaltado', 18.00, 'habilitada')
-on conflict ("codigoVia") do nothing;
-
-insert into "paradaTransporte" (
-    "codigoOficial", "nombreParada", "tarifaBasica", "modalidadTrans",
-    "disponibilidadOperativa", "nivelAccesibilidad", "frecuenciaPaso",
-    "capacidadAforo", latitud, longitud, elevacion, "alturaEstructura"
-) values
-    ('PAR-CCS-01', 'Estación Metro Capitolio', 10.00, 'metro', 'activa', 'alta', 5.00, 400, 10.505500, -66.916500, 915.00, 0),
-    ('PAR-MER-01', 'Terminal Trolcable Mérida', 15.00, 'trolebus', 'activa', 'alta', 10.00, 120, 8.593800, -71.142200, 1575.00, 4.00),
-    ('PAR-SUC-01', 'Parada El Pilar', 12.00, 'autobus', 'activa', 'media', 15.00, 60, 10.542100, -63.159100, 88.00, 0)
-on conflict ("codigoOficial") do nothing;
-
--- ============================================================================
--- 3. ACTORES DE PRUEBA (Visitantes, Guías y Comercios)
--- ============================================================================
-insert into usuario ("idUsuario", contrasena) values
-    (101, 'hash_visitante_101'),
-    (102, 'hash_visitante_102'),
-    (103, 'hash_visitante_103'),
-    (201, 'hash_guia_201'),
-    (202, 'hash_guia_202'),
-    (203, 'hash_guia_203'),
-    (301, 'hash_comercio_301'),
-    (302, 'hash_comercio_302'),
-    (303, 'hash_comercio_303')
+-- Usuarios, Visitantes y Comercios
+insert into usuario values
+('usr_vis_01', 'hash_vis_01'),
+('usr_vis_02', 'hash_vis_02'),
+('usr_vis_03', 'hash_vis_03'),
+('usr_vis_04', 'hash_vis_04'),
+('usr_guia_01', 'hash_guia_01'),
+('usr_guia_02', 'hash_guia_02'),
+('usr_guia_03', 'hash_guia_03'),
+('usr_guia_04', 'hash_guia_04'),
+('usr_com_01', 'hash_com_01'),
+('usr_com_02', 'hash_com_02'),
+('usr_com_03', 'hash_com_03')
 on conflict ("idUsuario") do nothing;
 
-insert into visitante (
-    "tipoDocumento", "numeroDocumento", "paisOrigen", "idiomaNativo",
-    "telefonoEmergencia", "grupoSanguineo", "idUsuario"
-) values
-    ('cedula', 'V-26451890', 'Venezuela', 'Español', '+58-412-5550101', 'O+', 101),
-    ('pasaporte', 'US-9948201', 'Estados Unidos', 'Inglés', '+1-305-5550199', 'A+', 102),
-    ('cedula', 'V-19874321', 'Venezuela', 'Español', '+58-414-5550202', 'B+', 103)
+insert into visitante values
+('cedula', 'V-12.345.678', 'Venezuela', 'Espanol', '+58 414 5551234', 'O+', 'usr_vis_01'),
+('pasaporte', 'P-98765432', 'Colombia', 'Espanol', '+57 300 1112233', 'A+', 'usr_vis_02'),
+('cedula', 'V-24.889.110', 'Venezuela', 'Espanol', '+58 412 9988776', 'B+', 'usr_vis_03'),
+('pasaporte', 'US-44556677', 'Estados Unidos', 'Ingles', '+1 305 4449900', 'O-', 'usr_vis_04')
 on conflict ("tipoDocumento", "numeroDocumento") do nothing;
 
-insert into guia (
-    rtn, "codigoLicencia", "nombreCompleto", "acreditacionOficial",
-    "aniosTrayectoria", "tarifaHoraria", "zonaGeografica", "idUsuario"
-) values
-    ('RTN-10452', 'LIC-CCS-001', 'Carlos Eduardo Mendoza', 'MINTUR-2021-045', 8, 25.00, 'Distrito Capital', 201),
-    ('RTN-20881', 'LIC-MER-009', 'Andreína Sofía Rangel', 'MINTUR-2019-112', 11, 30.00, 'Mérida', 202),
-    ('RTN-30519', 'LIC-SUC-004', 'José Gregorio Villarroel', 'MINTUR-2020-078', 9, 22.00, 'Sucre', 203)
-on conflict (rtn, "codigoLicencia") do nothing;
+insert into "nombreVisitante" values
+('cedula', 'V-12.345.678', 'Maria'),
+('cedula', 'V-12.345.678', 'Alejandra'),
+('pasaporte', 'P-98765432', 'Carlos'),
+('cedula', 'V-24.889.110', 'Valeria'),
+('pasaporte', 'US-44556677', 'David')
+on conflict ("tipoDocumento", "numeroDocumento", nombre) do nothing;
 
-insert into comercio (
-    rif, "razonSocial", "categoriaComercial", aforo, "permisoSanitario",
-    "cuentaBancaria", latitud, longitud, elevacion, "alturaEstructura", "idUsuario"
-) values
-    ('J-30112233-4', 'Café Colonial El Marqués C.A.', 'Gastronomía', 45, 'PS-CCS-8821',
-     '0102-0001-000012345678', 10.505100, -66.913900, 919.00, 0, 301),
-    ('J-40556677-8', 'Posada Andina Sierra Nevada S.R.L.', 'Alojamiento y Tours', 60, 'PS-MER-3310',
-     '0134-0002-000087654321', 8.594600, -71.141100, 1578.00, 0, 302),
-    ('J-50998877-1', 'Posada El Cacao C.A.', 'Gastronomía y Agroturismo', 50, 'PS-SUC-4412',
-     '0105-0003-000011223344', 10.542500, -63.158800, 89.00, 0, 303)
+insert into "apellidoVisitante" values
+('cedula', 'V-12.345.678', 'Perez'),
+('cedula', 'V-12.345.678', 'Gonzalez'),
+('pasaporte', 'P-98765432', 'Restrepo'),
+('cedula', 'V-24.889.110', 'Mendoza'),
+('pasaporte', 'US-44556677', 'Miller')
+on conflict ("tipoDocumento", "numeroDocumento", apellido) do nothing;
+
+insert into comercio values
+('J-30123456-1', 'Cafe del Casco Historico C.A.', 'Restaurante', 60, 'MS-2026-001', '0102-0001-00-0000123456',
+ 10.505800, -66.913500, 900, 0, 'usr_com_01'),
+('J-40987654-2', 'Posada Los Medanos C.A.', 'Posada', 40, 'MS-2026-089', '0134-0002-00-0000654321',
+ 11.408000, -69.676000, 20, 0, 'usr_com_02'),
+('J-50112233-3', 'Heladeria La Sierra Merida C.A.', 'Cafeteria', 45, 'MS-2026-144', '0108-0003-00-0000998877',
+ 8.597900, -71.145000, 1630, 0, 'usr_com_03')
 on conflict (rif) do nothing;
 
--- ============================================================================
--- 4. ESPECIALIDADES E IDIOMAS DE GUÍAS
--- ============================================================================
-insert into "especialidadGuia" (rtn, "codigoLicencia", especialidad) values
-    ('RTN-10452', 'LIC-CCS-001', 'Historia Republicana'),
-    ('RTN-10452', 'LIC-CCS-001', 'Arquitectura Colonial'),
-    ('RTN-20881', 'LIC-MER-009', 'Ecoturismo de Alta Montaña'),
-    ('RTN-30519', 'LIC-SUC-004', 'Agroturismo y Ruta del Cacao')
-on conflict do nothing;
+-- Vias y Paradas minimas (Bloque 3)
+insert into via values
+('VIA-CCS-01', 'Esquina La Torre a Madrices', 'boulevard', 'adoquinado', 0, 'habilitada'),
+('VIA-CCS-02', 'Avenida Universidad', 'avenida', 'asfaltado', 5, 'habilitada'),
+('VIA-CCS-03', 'Bulevar Panteon', 'boulevard', 'adoquinado', 15, 'habilitada'),
+('VIA-MER-01', 'Avenida Independencia', 'avenida', 'asfaltado', 10, 'habilitada'),
+('VIA-FAL-01', 'Paseo Talavera', 'boulevard', 'adoquinado', 2, 'habilitada'),
+('VIA-BOL-01', 'Troncal 10 Gran Sabana', 'carretera', 'asfaltado', 45, 'habilitada'),
+('VIA-NUE-01', 'Calle San Carlos Pampatar', 'calle', 'adoquinado', 4, 'habilitada')
+on conflict ("codigoVia") do nothing;
 
-insert into "idiomaGuia" (rtn, "codigoLicencia", idioma) values
-    ('RTN-10452', 'LIC-CCS-001', 'Español'),
-    ('RTN-10452', 'LIC-CCS-001', 'Inglés'),
-    ('RTN-20881', 'LIC-MER-009', 'Español'),
-    ('RTN-20881', 'LIC-MER-009', 'Francés'),
-    ('RTN-30519', 'LIC-SUC-004', 'Español')
-on conflict do nothing;
+insert into "paradaTransporte" values
+('PAR-CCS-01', 'Estacion Metro Capitolio', 'metro', 10.00, 'rampaAcceso', 'activa', 5, 300, 10.504900, -66.915200, 900, 0),
+('PAR-MER-01', 'Terminal Trolebus Merida Centro', 'trolebus', 15.00, 'rampaAcceso', 'activa', 8, 120, 8.596500, -71.146000, 1625, 0)
+on conflict ("codigoOficial") do nothing;
 
--- ============================================================================
--- 5. RUTAS FIJAS Y DINÁMICAS (usando el procedimiento sp_crear_ruta_completa)
--- ============================================================================
+
+-- 2. GUIAS TURISTICOS, ESPECIALIDADES E IDIOMAS
+
+insert into guia values
+('RTN-1001', 'LIC-CCS-01', 'Luis Marcano', 'MINTUR-2020-884', 8, 25.00, 'Distrito Capital y Miranda', 'usr_guia_01'),
+('RTN-2002', 'LIC-MER-02', 'Ana Rivas', 'MINTUR-2022-412', 5, 30.00, 'Merida y Andes', 'usr_guia_02'),
+('RTN-3003', 'LIC-FAL-03', 'Roberto Chirinos', 'MINTUR-2019-301', 10, 28.00, 'Falcon y Occidente', 'usr_guia_03'),
+('RTN-4004', 'LIC-BOL-04', 'Elena Paredes', 'MINTUR-2021-775', 6, 35.00, 'Bolivar y Guayana', 'usr_guia_04');
+
+insert into "especialidadGuia" values
+('RTN-1001', 'LIC-CCS-01', 'Historia Colonial'),
+('RTN-1001', 'LIC-CCS-01', 'Arquitectura'),
+('RTN-2002', 'LIC-MER-02', 'Ecoturismo y Montana'),
+('RTN-3003', 'LIC-FAL-03', 'Patrimonio UNESCO'),
+('RTN-4004', 'LIC-BOL-04', 'Turismo de Aventura');
+
+insert into "idiomaGuia" values
+('RTN-1001', 'LIC-CCS-01', 'Espanol'),
+('RTN-1001', 'LIC-CCS-01', 'Ingles'),
+('RTN-2002', 'LIC-MER-02', 'Espanol'),
+('RTN-2002', 'LIC-MER-02', 'Italiano'),
+('RTN-3003', 'LIC-FAL-03', 'Espanol'),
+('RTN-3003', 'LIC-FAL-03', 'Portugues'),
+('RTN-4004', 'LIC-BOL-04', 'Espanol'),
+('RTN-4004', 'LIC-BOL-04', 'Ingles');
+
+-- 3. RUTAS (FIJAS Y DINAMICAS) Y ETAPAS MEDIANTE sp_crear_ruta_completa
+
+
+-- Ruta 1 (Fija - Caracas)
 call sp_crear_ruta_completa(
-    'Distrito Capital', 'Libertador', 'Ruta Histórica del Casco Central',
-    2.50, '09:00:00', 'facil', 'fija', null, null,
+    'Distrito Capital', 'Libertador', 'Caracas Colonial',
+    180, time '08:30', 'baja', 'fija', null, null,
     '[
-        {"numeroSecuencia":1,"modoTransporte":null,"tiempoDesdeAnterior":null,
-         "nombreEstadoHito":"Distrito Capital","nombreMunicipioHito":"Libertador",
-         "nombreParroquia":"Catedral","nombreHito":"Plaza Bolívar de Caracas",
-         "codigoOficial":null,"codigoVia":null},
-        {"numeroSecuencia":2,"modoTransporte":"aPie","tiempoDesdeAnterior":8,
-         "nombreEstadoHito":null,"nombreMunicipioHito":null,
-         "nombreParroquia":null,"nombreHito":null,
-         "codigoOficial":"PAR-CCS-01","codigoVia":"VIA-CCS-02"},
-        {"numeroSecuencia":3,"modoTransporte":"aPie","tiempoDesdeAnterior":12,
-         "nombreEstadoHito":"Distrito Capital","nombreMunicipioHito":"Libertador",
-         "nombreParroquia":"Altagracia","nombreHito":"Panteón Nacional",
-         "codigoOficial":null,"codigoVia":"VIA-CCS-01"}
+        {"numeroSecuencia": 1, "nombreEstadoHito": "Distrito Capital", "nombreMunicipioHito": "Libertador", "nombreParroquia": "Catedral", "nombreHito": "Plaza Bolivar de Caracas"},
+        {"numeroSecuencia": 2, "modoTransporte": "a pie", "tiempoDesdeAnterior": 5, "nombreEstadoHito": "Distrito Capital", "nombreMunicipioHito": "Libertador", "nombreParroquia": "Catedral", "nombreHito": "Catedral de Caracas", "codigoVia": "VIA-CCS-01"},
+        {"numeroSecuencia": 3, "modoTransporte": "a pie", "tiempoDesdeAnterior": 8, "nombreEstadoHito": "Distrito Capital", "nombreMunicipioHito": "Libertador", "nombreParroquia": "Catedral", "nombreHito": "Casa Natal del Libertador", "codigoVia": "VIA-CCS-02"},
+        {"numeroSecuencia": 4, "modoTransporte": "a pie", "tiempoDesdeAnterior": 6, "codigoOficial": "PAR-CCS-01", "codigoVia": "VIA-CCS-02"},
+        {"numeroSecuencia": 5, "modoTransporte": "transporte publico", "tiempoDesdeAnterior": 15, "nombreEstadoHito": "Distrito Capital", "nombreMunicipioHito": "Libertador", "nombreParroquia": "Altagracia", "nombreHito": "Panteon Nacional", "codigoVia": "VIA-CCS-03"}
     ]'::jsonb,
-    array['Histórico', 'Cultural'],
-    array['aPie']
+    array['Historico', 'Arquitectonico']
 );
 
+-- Ruta 2 (Fija - Merida)
 call sp_crear_ruta_completa(
-    'Sucre', 'Benítez', 'Ruta del Cacao',
-    5.00, '08:00:00', 'moderado', 'fija', null, null,
+    'Merida', 'Libertador', 'Cumbre y Catedral de Merida',
+    240, time '08:00', 'media', 'fija', null, null,
     '[
-        {"numeroSecuencia":1,"modoTransporte":null,"tiempoDesdeAnterior":null,
-         "nombreEstadoHito":"Sucre","nombreMunicipioHito":"Benítez",
-         "nombreParroquia":"El Pilar","nombreHito":"Hacienda La Concepción",
-         "codigoOficial":null,"codigoVia":null},
-        {"numeroSecuencia":2,"modoTransporte":"autobus","tiempoDesdeAnterior":35,
-         "nombreEstadoHito":null,"nombreMunicipioHito":null,
-         "nombreParroquia":null,"nombreHito":null,
-         "codigoOficial":"PAR-SUC-01","codigoVia":"VIA-SUC-01"},
-        {"numeroSecuencia":3,"modoTransporte":"aPie","tiempoDesdeAnterior":20,
-         "nombreEstadoHito":"Sucre","nombreMunicipioHito":"Benítez",
-         "nombreParroquia":"El Pilar","nombreHito":"Casa del Cacao",
-         "codigoOficial":null,"codigoVia":"VIA-SUC-01"}
+        {"numeroSecuencia": 1, "nombreEstadoHito": "Merida", "nombreMunicipioHito": "Libertador", "nombreParroquia": "El Sagrario", "nombreHito": "Plaza Bolivar de Merida"},
+        {"numeroSecuencia": 2, "modoTransporte": "a pie", "tiempoDesdeAnterior": 4, "nombreEstadoHito": "Merida", "nombreMunicipioHito": "Libertador", "nombreParroquia": "El Sagrario", "nombreHito": "Catedral Basilica de Merida", "codigoVia": "VIA-MER-01"},
+        {"numeroSecuencia": 3, "modoTransporte": "a pie", "tiempoDesdeAnterior": 6, "codigoOficial": "PAR-MER-01", "codigoVia": "VIA-MER-01"},
+        {"numeroSecuencia": 4, "modoTransporte": "transporte publico", "tiempoDesdeAnterior": 20, "nombreEstadoHito": "Merida", "nombreMunicipioHito": "Libertador", "nombreParroquia": "Milla", "nombreHito": "Teleferico Mukumbari", "codigoVia": "VIA-MER-01"}
     ]'::jsonb,
-    array['Gastronómico', 'Natural'],
-    array['autobus', 'aPie']
+    array['Natural', 'Religioso']
 );
 
+-- Ruta 3 (Fija - Falcon)
 call sp_crear_ruta_completa(
-    'Bolívar', 'Caroní', 'Circuito Saltos del Caroní',
-    3.00, '08:30:00', 'moderado', 'fija', null, null,
+    'Falcon', 'Miranda', 'Coro Patrimonial y Medanos',
+    210, time '07:30', 'media', 'fija', null, null,
     '[
-        {"numeroSecuencia":1,"modoTransporte":null,"tiempoDesdeAnterior":null,
-         "nombreEstadoHito":"Bolívar","nombreMunicipioHito":"Caroní",
-         "nombreParroquia":"Cachamay","nombreHito":"Parque Cachamay",
-         "codigoOficial":null,"codigoVia":null},
-        {"numeroSecuencia":2,"modoTransporte":"autobus","tiempoDesdeAnterior":15,
-         "nombreEstadoHito":"Bolívar","nombreMunicipioHito":"Caroní",
-         "nombreParroquia":"Cachamay","nombreHito":"Parque La Llovizna",
-         "codigoOficial":null,"codigoVia":"VIA-BOL-01"}
+        {"numeroSecuencia": 1, "nombreEstadoHito": "Falcon", "nombreMunicipioHito": "Miranda", "nombreParroquia": "Santa Ana", "nombreHito": "Casco Historico de Coro"},
+        {"numeroSecuencia": 2, "modoTransporte": "transporte publico", "tiempoDesdeAnterior": 18, "nombreEstadoHito": "Falcon", "nombreMunicipioHito": "Miranda", "nombreParroquia": "Santa Ana", "nombreHito": "Medanos de Coro", "codigoVia": "VIA-FAL-01"}
     ]'::jsonb,
-    array['Natural'],
-    array['autobus']
+    array['Historico', 'Natural']
 );
 
+-- Ruta 4 (Fija - Bolivar)
 call sp_crear_ruta_completa(
-    'Mérida', 'Libertador', 'Mi Ascenso Mukumbarí',
-    4.00, '07:30:00', 'moderado', 'dinamica', 'cedula', 'V-26451890',
+    'Bolivar', 'Gran Sabana', 'Aventura en la Gran Sabana',
+    300, time '07:00', 'alta', 'fija', null, null,
     '[
-        {"numeroSecuencia":1,"modoTransporte":null,"tiempoDesdeAnterior":null,
-         "nombreEstadoHito":"Mérida","nombreMunicipioHito":"Libertador",
-         "nombreParroquia":"El Sagrario","nombreHito":"Plaza Las Heroínas",
-         "codigoOficial":null,"codigoVia":null},
-        {"numeroSecuencia":2,"modoTransporte":"aPie","tiempoDesdeAnterior":5,
-         "nombreEstadoHito":"Mérida","nombreMunicipioHito":"Libertador",
-         "nombreParroquia":"El Sagrario","nombreHito":"Teleférico Mukumbarí Estación Barinitas",
-         "codigoOficial":null,"codigoVia":"VIA-MER-01"}
+        {"numeroSecuencia": 1, "nombreEstadoHito": "Bolivar", "nombreMunicipioHito": "Gran Sabana", "nombreParroquia": "Santa Elena de Uairen", "nombreHito": "Salto Kama"},
+        {"numeroSecuencia": 2, "modoTransporte": "vehiculo particular", "tiempoDesdeAnterior": 25, "nombreEstadoHito": "Bolivar", "nombreMunicipioHito": "Gran Sabana", "nombreParroquia": "Santa Elena de Uairen", "nombreHito": "Salto Kama", "codigoVia": "VIA-BOL-01"}
     ]'::jsonb,
-    array['Natural', 'Cultural'],
-    array['aPie']
+    array['Natural']
 );
 
-insert into "guiaRuta" (rtn, "codigoLicencia", "nombreEstado", "nombreMunicipio", "nombreRuta") values
-    ('RTN-10452', 'LIC-CCS-001', 'Distrito Capital', 'Libertador', 'Ruta Histórica del Casco Central'),
-    ('RTN-30519', 'LIC-SUC-004', 'Sucre', 'Benítez', 'Ruta del Cacao'),
-    ('RTN-20881', 'LIC-MER-009', 'Mérida', 'Libertador', 'Mi Ascenso Mukumbarí')
-on conflict do nothing;
+-- Ruta 5 (Fija - Nueva Esparta)
+call sp_crear_ruta_completa(
+    'Nueva Esparta', 'Maneiro', 'Fortaleza de Pampatar',
+    150, time '09:00', 'baja', 'fija', null, null,
+    '[
+        {"numeroSecuencia": 1, "nombreEstadoHito": "Nueva Esparta", "nombreMunicipioHito": "Maneiro", "nombreParroquia": "Pampatar", "nombreHito": "Castillo San Carlos de Borromeo"},
+        {"numeroSecuencia": 2, "modoTransporte": "a pie", "tiempoDesdeAnterior": 12, "nombreEstadoHito": "Nueva Esparta", "nombreMunicipioHito": "Maneiro", "nombreParroquia": "Pampatar", "nombreHito": "Castillo San Carlos de Borromeo", "codigoVia": "VIA-NUE-01"}
+    ]'::jsonb,
+    array['Historico', 'Arquitectonico']
+);
 
--- ============================================================================
--- 6. RECORRIDOS, VISITAS A HITOS Y EVALUACIONES VERIFICADAS
--- ============================================================================
-insert into recorrido (
-    "codigoRecorrido", "fechaRealizacion", "estadoRecorrido",
-    "tipoDocumento", "numeroDocumento",
-    "nombreEstadoRuta", "nombreMunicipioRuta", "nombreRuta"
-) values
-    ('REC-2026-001', current_date - 6, 'completado', 'cedula', 'V-26451890',
-     'Distrito Capital', 'Libertador', 'Ruta Histórica del Casco Central'),
-    ('REC-2026-002', current_date - 4, 'completado', 'pasaporte', 'US-9948201',
-     'Distrito Capital', 'Libertador', 'Ruta Histórica del Casco Central'),
-    ('REC-2026-003', current_date - 3, 'completado', 'cedula', 'V-19874321',
-     'Sucre', 'Benítez', 'Ruta del Cacao'),
-    ('REC-2026-004', current_date - 2, 'completado', 'cedula', 'V-26451890',
-     'Bolívar', 'Caroní', 'Circuito Saltos del Caroní'),
-    ('REC-2026-005', current_date - 1, 'completado', 'pasaporte', 'US-9948201',
-     'Mérida', 'Libertador', 'Mi Ascenso Mukumbarí')
-on conflict ("codigoRecorrido") do nothing;
+-- Ruta 6 (Dinamica - Visitante Maria)
+call sp_crear_ruta_completa(
+    'Distrito Capital', 'Libertador', 'Ruta Personalizada de Maria',
+    120, time '09:30', 'baja', 'dinamica', 'cedula', 'V-12.345.678',
+    '[
+        {"numeroSecuencia": 1, "nombreEstadoHito": "Distrito Capital", "nombreMunicipioHito": "Libertador", "nombreParroquia": "Catedral", "nombreHito": "Casa Natal del Libertador"},
+        {"numeroSecuencia": 2, "modoTransporte": "a pie", "tiempoDesdeAnterior": 25, "nombreEstadoHito": "Distrito Capital", "nombreMunicipioHito": "Libertador", "nombreParroquia": "23 de Enero", "nombreHito": "Cuartel de la Montana", "codigoVia": "VIA-CCS-02"}
+    ]'::jsonb,
+    array['Museo', 'Historico'],
+    array['a pie', 'transporte publico']
+);
 
-insert into "visitaHito" (
-    "tipoDocumento", "numeroDocumento", "fechaHora",
-    "nombreEstadoHito", "nombreMunicipioHito", "nombreParroquia", "nombreHito"
-) values
-    ('cedula', 'V-26451890', current_timestamp - interval '6 days',
-     'Distrito Capital', 'Libertador', 'Catedral', 'Casa Natal del Libertador'),
-    ('pasaporte', 'US-9948201', current_timestamp - interval '3 days',
-     'Mérida', 'Libertador', 'El Sagrario', 'Teleférico Mukumbarí Estación Barinitas')
-on conflict do nothing;
+-- Ruta 7 (Dinamica - Visitante Carlos)
+call sp_crear_ruta_completa(
+    'Distrito Capital', 'Libertador', 'Circuito Plaza y Panteon',
+    95, time '10:00', 'baja', 'dinamica', 'pasaporte', 'P-98765432',
+    '[
+        {"numeroSecuencia": 1, "nombreEstadoHito": "Distrito Capital", "nombreMunicipioHito": "Libertador", "nombreParroquia": "Catedral", "nombreHito": "Plaza Bolivar de Caracas"},
+        {"numeroSecuencia": 2, "modoTransporte": "a pie", "tiempoDesdeAnterior": 18, "nombreEstadoHito": "Distrito Capital", "nombreMunicipioHito": "Libertador", "nombreParroquia": "Altagracia", "nombreHito": "Panteon Nacional", "codigoVia": "VIA-CCS-03"}
+    ]'::jsonb,
+    array['Plaza publica', 'Historico'],
+    array['a pie']
+);
 
--- Evaluaciones de Rutas (verificadas automáticamente por trg_eval_verificacion)
-insert into evaluacion (
-    "codigoResena", calificacion, "indiceSeguridad", "fechaEmision", opinion,
-    "tipoDocumento", "numeroDocumento",
-    "nombreEstadoRuta", "nombreMunicipioRuta", "nombreRuta"
-) values
-    ('RES-001', 5, 5, current_date - 5,
-     'Excelente recorrido guiado por el casco colonial, muy informativo.',
-     'cedula', 'V-26451890',
-     'Distrito Capital', 'Libertador', 'Ruta Histórica del Casco Central'),
-    ('RES-002', 4, 4, current_date - 3,
-     'Muy buena arquitectura histórica y señalización clara.',
-     'pasaporte', 'US-9948201',
-     'Distrito Capital', 'Libertador', 'Ruta Histórica del Casco Central'),
-    ('RES-003', 5, 4, current_date - 2,
-     'Excelente guía y la degustación de cacao artesanal vale totalmente la pena.',
-     'cedula', 'V-19874321',
-     'Sucre', 'Benítez', 'Ruta del Cacao'),
-    ('RES-004', 4, 5, current_date - 1,
-     'Paisajes espectaculares en los saltos del Caroní y senderos bien mantenidos.',
-     'cedula', 'V-26451890',
-     'Bolívar', 'Caroní', 'Circuito Saltos del Caroní'),
-    ('RES-005', 4, 4, current_date,
-     'Ruta rápida y cómoda hasta la estación Barinitas.',
-     'pasaporte', 'US-9948201',
-     'Mérida', 'Libertador', 'Mi Ascenso Mukumbarí')
-on conflict ("codigoResena") do nothing;
+-- Asignacion de guias a rutas fijas
+insert into "guiaRuta" values
+('RTN-1001', 'LIC-CCS-01', 'Distrito Capital', 'Libertador', 'Caracas Colonial'),
+('RTN-2002', 'LIC-MER-02', 'Merida', 'Libertador', 'Cumbre y Catedral de Merida'),
+('RTN-3003', 'LIC-FAL-03', 'Falcon', 'Miranda', 'Coro Patrimonial y Medanos'),
+('RTN-4004', 'LIC-BOL-04', 'Bolivar', 'Gran Sabana', 'Aventura en la Gran Sabana');
 
--- Evaluación de Hito
-insert into evaluacion (
-    "codigoResena", calificacion, "indiceSeguridad", "fechaEmision", opinion,
-    "tipoDocumento", "numeroDocumento",
-    "nombreEstadoHito", "nombreMunicipioHito", "nombreParroquia", "nombreHito"
-) values
-    ('RES-006', 5, 5, current_date - 5,
-     'Museo impecable y guías muy amables en la Casa Natal del Libertador.',
-     'cedula', 'V-26451890',
-     'Distrito Capital', 'Libertador', 'Catedral', 'Casa Natal del Libertador')
-on conflict ("codigoResena") do nothing;
 
--- ============================================================================
--- 7. SERVICIOS Y EXPERIENCIAS PROMOCIONALES
--- ============================================================================
-insert into servicio (rif, "nombreServicio", tipologia, precio) values
-    ('J-30112233-4', 'Desayuno Criollo Colonial', 'Gastronomía', 12.50),
-    ('J-50998877-1', 'Almuerzo Criollo y Degustación de Cacao', 'Gastronomía', 18.00),
-    ('J-40556677-8', 'Alquiler de Equipo Térmico de Montaña', 'Equipamiento', 22.00)
-on conflict (rif, "nombreServicio") do nothing;
+-- 4. RECORRIDOS, VISITAS A HITOS Y EVALUACIONES VERIFICADAS
 
-insert into experiencia (
-    titulo, "fechaActivacion", descripcion, "precioTotal", "cupoMaximo",
-    "porcentajeDescuento", "fechaVencimiento", "codigoPromocional",
-    rif, rtn, "codigoLicencia",
-    "nombreEstadoRuta", "nombreMunicipioRuta", "nombreRuta"
-) values
-    ('Combo Cacao y Hacienda', current_date - 10,
-     'Recorrido guiado por la Ruta del Cacao con almuerzo criollo y cata.',
-     32.00, 12, 20.00, current_date + 45, 'CACAO20',
-     'J-50998877-1', 'RTN-30519', 'LIC-SUC-004',
-     'Sucre', 'Benítez', 'Ruta del Cacao')
-on conflict (titulo, "fechaActivacion") do nothing;
+insert into recorrido ("fechaRealizacion", "estadoRecorrido", "tipoDocumento", "numeroDocumento",
+                       "nombreEstadoRuta", "nombreMunicipioRuta", "nombreRuta") values
+('2026-11-10', 'completado', 'cedula', 'V-12.345.678', 'Distrito Capital', 'Libertador', 'Caracas Colonial'),
+('2026-11-12', 'completado', 'pasaporte', 'P-98765432', 'Distrito Capital', 'Libertador', 'Caracas Colonial'),
+('2026-11-15', 'completado', 'cedula', 'V-24.889.110', 'Distrito Capital', 'Libertador', 'Caracas Colonial'),
+('2026-11-18', 'completado', 'pasaporte', 'P-98765432', 'Merida', 'Libertador', 'Cumbre y Catedral de Merida'),
+('2026-11-20', 'completado', 'pasaporte', 'US-44556677', 'Merida', 'Libertador', 'Cumbre y Catedral de Merida'),
+('2026-11-22', 'completado', 'cedula', 'V-24.889.110', 'Falcon', 'Miranda', 'Coro Patrimonial y Medanos'),
+('2026-11-28', 'enCurso', 'cedula', 'V-12.345.678', 'Distrito Capital', 'Libertador', 'Ruta Personalizada de Maria');
 
-insert into "experienciaHito" (
-    titulo, "fechaActivacion",
-    "nombreEstado", "nombreMunicipio", "nombreParroquia", "nombreHito"
-) values
-    ('Combo Cacao y Hacienda', current_date - 10,
-     'Sucre', 'Benítez', 'El Pilar', 'Hacienda La Concepción'),
-    ('Combo Cacao y Hacienda', current_date - 10,
-     'Sucre', 'Benítez', 'El Pilar', 'Casa del Cacao')
-on conflict do nothing;
+insert into "visitaHito" values
+('cedula', 'V-12.345.678', '2026-11-10 10:15:00', 'Distrito Capital', 'Libertador', 'Catedral', 'Casa Natal del Libertador'),
+('pasaporte', 'P-98765432', '2026-11-18 11:00:00', 'Merida', 'Libertador', 'Milla', 'Teleferico Mukumbari'),
+('cedula', 'V-24.889.110', '2026-11-22 09:45:00', 'Falcon', 'Miranda', 'Santa Ana', 'Medanos de Coro'),
+('pasaporte', 'US-44556677', '2026-11-25 14:20:00', 'Nueva Esparta', 'Maneiro', 'Pampatar', 'Castillo San Carlos de Borromeo');
 
-insert into "experienciaServicio" (titulo, "fechaActivacion", rif, "nombreServicio") values
-    ('Combo Cacao y Hacienda', current_date - 10,
-     'J-50998877-1', 'Almuerzo Criollo y Degustación de Cacao')
-on conflict do nothing;
+insert into evaluacion (calificacion, "indiceSeguridad", "fechaEmision", opinion, "verificacionRecorrido",
+                        "tipoDocumento", "numeroDocumento",
+                        "nombreEstadoHito", "nombreMunicipioHito", "nombreParroquia", "nombreHito",
+                        "nombreEstadoRuta", "nombreMunicipioRuta", "nombreRuta") values
+-- Evaluaciones de Rutas
+(5, 5, '2026-11-11', 'Excelente recorrido historico por el centro de Caracas y guia muy preparado.', true,
+ 'cedula', 'V-12.345.678', null, null, null, null,
+ 'Distrito Capital', 'Libertador', 'Caracas Colonial'),
+(5, 4, '2026-11-13', 'Muy buena organizacion de tiempos entre la Plaza Bolivar y el Panteon.', true,
+ 'pasaporte', 'P-98765432', null, null, null, null,
+ 'Distrito Capital', 'Libertador', 'Caracas Colonial'),
+(4, 5, '2026-11-16', 'Recorrido fluido y seguro, ideal para conocer el casco central.', true,
+ 'cedula', 'V-24.889.110', null, null, null, null,
+ 'Distrito Capital', 'Libertador', 'Caracas Colonial'),
+(5, 5, '2026-11-19', 'Espectacular experiencia en Merida, puntualidad impecable.', true,
+ 'pasaporte', 'P-98765432', null, null, null, null,
+ 'Merida', 'Libertador', 'Cumbre y Catedral de Merida'),
+(4, 5, '2026-11-21', 'Amazing views and very safe logistics throughout the whole tour.', true,
+ 'pasaporte', 'US-44556677', null, null, null, null,
+ 'Merida', 'Libertador', 'Cumbre y Catedral de Merida'),
+(4, 4, '2026-11-23', 'Excelente contraste entre la arquitectura colonial de Coro y los medanos.', true,
+ 'cedula', 'V-24.889.110', null, null, null, null,
+ 'Falcon', 'Miranda', 'Coro Patrimonial y Medanos'),
+-- Evaluaciones de Hitos
+(5, 5, '2026-11-10', 'La Casa Natal esta impecablemente conservada y los guias explican cada sala.', true,
+ 'cedula', 'V-12.345.678', 'Distrito Capital', 'Libertador', 'Catedral', 'Casa Natal del Libertador',
+ null, null, null),
+(5, 5, '2026-11-18', 'Subir hasta Pico Espejo en el teleferico es una experiencia inolvidable.', true,
+ 'pasaporte', 'P-98765432', 'Merida', 'Libertador', 'Milla', 'Teleferico Mukumbari',
+ null, null, null),
+(4, 5, '2026-11-25', 'Muy bien cuidado el castillo y excelente vista de la bahia de Pampatar.', true,
+ 'pasaporte', 'US-44556677', 'Nueva Esparta', 'Maneiro', 'Pampatar', 'Castillo San Carlos de Borromeo',
+ null, null, null);
 
--- ============================================================================
--- 8. CREDENCIALES DIGITALES (emitida, cancelada y canjeada)
--- ============================================================================
-insert into credencial (
-    "codigoVerificacion", "fechaProgramada", "horaProgramada", "montoAbonado",
-    "cantidadBeneficiarios", "estadoPase", "horaInicio", "horaFin", "fechaHoraCanje",
-    "tipoDocumento", "numeroDocumento",
-    "nombreEstadoHito", "nombreMunicipioHito", "nombreParroquia", "nombreHito",
-    rif, "nombreServicio", "idUsuarioValida"
-) values
-    -- 1) Lista para probar canje en vivo hoy (franja amplia 00:00 a 23:59 hora Caracas)
-    ('CRED-CCS-2026-001', (current_timestamp at time zone 'America/Caracas')::date,
-     '10:00:00', 10.00, 2, 'emitido',
-     '00:00:00', '23:59:59', null,
-     'cedula', 'V-26451890',
-     'Distrito Capital', 'Libertador', 'Catedral', 'Casa Natal del Libertador',
-     null, null, null),
 
-    -- 2) Credencial emitida para servicio futuro
-    ('CRED-SRV-2026-002', (current_timestamp at time zone 'America/Caracas')::date + 3,
-     '09:30:00', 25.00, 2, 'emitido',
-     '08:00:00', '12:00:00', null,
-     'pasaporte', 'US-9948201',
-     null, null, null, null,
-     'J-30112233-4', 'Desayuno Criollo Colonial', null),
+-- 5. SERVICIOS, EXPERIENCIAS PROMOCIONALES Y CREDENCIALES DIGITALES
 
-    -- 3) Credencial cancelada (demuestra cambio de estado sin DELETE)
-    ('CRED-CCS-2026-003', (current_timestamp at time zone 'America/Caracas')::date - 1,
-     '14:00:00', 15.00, 1, 'cancelado',
-     '13:00:00', '17:00:00', null,
-     'cedula', 'V-26451890',
-     'Distrito Capital', 'Libertador', 'Altagracia', 'Panteón Nacional',
-     null, null, null),
+insert into servicio values
+('J-30123456-1', 'Almuerzo Mantuanos', 'Gastronomico', 18.00),
+('J-30123456-1', 'Degustacion de Cafe Venezolano', 'Gastronomico', 8.50),
+('J-40987654-2', 'Noche Colonial en Coro', 'Alojamiento', 55.00),
+('J-40987654-2', 'Traslado 4x4 a los Medanos', 'Transporte', 22.00),
+('J-50112233-3', 'Copa de Helado Artesanal Andino', 'Gastronomico', 6.50),
+('J-50112233-3', 'Desayuno Criollo Merideno', 'Gastronomico', 12.00);
 
-    -- 4) Credencial de servicio para canjear inmediatamente en este script
-    ('CRED-CANJ-2026-004', (current_timestamp at time zone 'America/Caracas')::date,
-     '11:00:00', 18.00, 1, 'emitido',
-     '00:00:00', '23:59:59', null,
-     'cedula', 'V-19874321',
-     null, null, null, null,
-     'J-50998877-1', 'Almuerzo Criollo y Degustación de Cacao', null)
-on conflict ("codigoVerificacion") do nothing;
+insert into experiencia values
+('Caracas Historica y Gastronomica', '2026-12-01',
+ 'Recorrido guiado por el casco historico con almuerzo tradicional incluido.',
+ 40.00, 15, 20.00, '2027-01-31', 'CCS20',
+ 'J-30123456-1', 'RTN-1001', 'LIC-CCS-01',
+ 'Distrito Capital', 'Libertador', 'Caracas Colonial'),
+('Escapada Patrimonial en Coro', '2026-12-05',
+ 'Visita guiada al casco historico, paseo en 4x4 por los medanos y alojamiento.',
+ 85.00, 12, 15.00, '2027-02-28', 'CORO15',
+ 'J-40987654-2', 'RTN-3003', 'LIC-FAL-03',
+ 'Falcon', 'Miranda', 'Coro Patrimonial y Medanos'),
+('Ruta Dulce de los Andes', '2026-12-10',
+ 'Caminata cultural por el centro de Merida con degustacion de helados artesanales.',
+ 32.00, 20, 10.00, '2027-01-20', 'MERIDA10',
+ 'J-50112233-3', 'RTN-2002', 'LIC-MER-02',
+ 'Merida', 'Libertador', 'Cumbre y Catedral de Merida');
 
--- Canjeamos CRED-CANJ-2026-004 usando el comercio dueño del servicio (idUsuario = 303)
-do $$
-begin
-    if exists (
-        select 1 from credencial
-        where "codigoVerificacion" = 'CRED-CANJ-2026-004'
-          and "estadoPase" = 'emitido'
-    ) then
-        call sp_canjear_credencial('CRED-CANJ-2026-004', 303);
-    end if;
-end;
-$$;
+insert into "experienciaHito" values
+('Caracas Historica y Gastronomica', '2026-12-01', 'Distrito Capital', 'Libertador', 'Catedral', 'Casa Natal del Libertador'),
+('Caracas Historica y Gastronomica', '2026-12-01', 'Distrito Capital', 'Libertador', 'Altagracia', 'Panteon Nacional'),
+('Escapada Patrimonial en Coro', '2026-12-05', 'Falcon', 'Miranda', 'Santa Ana', 'Medanos de Coro'),
+('Ruta Dulce de los Andes', '2026-12-10', 'Merida', 'Libertador', 'Milla', 'Teleferico Mukumbari');
+
+insert into "experienciaServicio" values
+('Caracas Historica y Gastronomica', '2026-12-01', 'J-30123456-1', 'Almuerzo Mantuanos'),
+('Caracas Historica y Gastronomica', '2026-12-01', 'J-30123456-1', 'Degustacion de Cafe Venezolano'),
+('Escapada Patrimonial en Coro', '2026-12-05', 'J-40987654-2', 'Traslado 4x4 a los Medanos'),
+('Ruta Dulce de los Andes', '2026-12-10', 'J-50112233-3', 'Copa de Helado Artesanal Andino');
+
+-- Credenciales digitales en todos los estados validos (emitido, canjeado, cancelado, vencido)
+insert into credencial values
+('RV-8F3K-2Q9X', '2026-12-05', time '10:00', 10.00, 2, 'emitido', time '09:00', time '16:00', null,
+ 'cedula', 'V-12.345.678',
+ 'Distrito Capital', 'Libertador', 'Catedral', 'Casa Natal del Libertador',
+ null, null, null),
+('RV-9T2L-5H8M', '2026-12-06', time '13:00', 17.00, 2, 'emitido', time '12:00', time '17:00', null,
+ 'pasaporte', 'P-98765432',
+ null, null, null, null,
+ 'J-30123456-1', 'Degustacion de Cafe Venezolano', null),
+('RV-4M9P-7W1Z', '2026-11-15', time '12:30', 36.00, 2, 'canjeado', time '11:00', time '15:00', '2026-11-15 12:35:00',
+ 'cedula', 'V-12.345.678',
+ null, null, null, null,
+ 'J-30123456-1', 'Almuerzo Mantuanos', 'usr_com_01'),
+('RV-7C4B-1N6V', '2026-11-18', time '10:30', 25.00, 1, 'canjeado', time '09:00', time '14:00', '2026-11-18 10:42:00',
+ 'pasaporte', 'P-98765432',
+ 'Merida', 'Libertador', 'Milla', 'Teleferico Mukumbari',
+ null, null, 'usr_guia_02'),
+('RV-2D5R-8J3K', '2026-11-24', time '11:00', 22.00, 1, 'cancelado', time '09:00', time '13:00', null,
+ 'cedula', 'V-24.889.110',
+ null, null, null, null,
+ 'J-40987654-2', 'Traslado 4x4 a los Medanos', null),
+('RV-6P1X-4Z9Q', '2026-11-01', time '15:00', 13.00, 2, 'vencido', time '14:00', time '18:00', null,
+ 'pasaporte', 'US-44556677',
+ null, null, null, null,
+ 'J-50112233-3', 'Copa de Helado Artesanal Andino', null);
+
+commit;
