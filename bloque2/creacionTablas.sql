@@ -1,47 +1,13 @@
---    Usan IF NOT EXISTS para permitir pruebas independientes sin borrar las
---    tablas definitivas de Leonardo cuando se integre todo el proyecto.
 
-create table if not exists via (
-    "codigoVia"        varchar(20)  not null,
-    "nombreVia"        varchar(100) not null,
-    "tipoVia"          varchar(50)  not null,
-    "condicionTerreno" varchar(50)  not null,
-    desnivel           numeric(8,2),
-    "estadoVia"        varchar(30)  not null,
-    constraint pk_via primary key ("codigoVia"),
-    constraint dom_via__estado check (
-        "estadoVia" in ('habilitada', 'cierreTotal', 'cerradaPermanentemente')
-    )
-);
-
-create table if not exists "paradaTransporte" (
-    "codigoOficial"           varchar(20)   not null,
-    "nombreParada"            varchar(150)  not null,
-    "tarifaBasica"            numeric(12,2) not null,
-    "modalidadTrans"          varchar(50)   not null,
-    "disponibilidadOperativa" varchar(30)   not null,
-    "nivelAccesibilidad"      varchar(30)   not null,
-    "frecuenciaPaso"          numeric(8,2)  not null,
-    "capacidadAforo"          integer       not null,
-    latitud                   numeric(9,6)  not null,
-    longitud                  numeric(9,6)  not null,
-    elevacion                 numeric(8,2)  not null,
-    "alturaEstructura"        numeric(6,2)  not null default 0,
-    constraint pk_parada_transporte primary key ("codigoOficial"),
-    constraint dom_parada__disponibilidad check (
-        "disponibilidadOperativa" in ('activa', 'enMantenimiento', 'fueraDeServicio')
-    ),
-    constraint dom_parada__tarifa     check ("tarifaBasica" >= 0),
-    constraint dom_parada__frecuencia check ("frecuenciaPaso" > 0),
-    constraint dom_parada__aforo      check ("capacidadAforo" >= 1),
-    constraint dom_parada__latitud    check (latitud between -90 and 90),
-    constraint dom_parada__longitud   check (longitud between -180 and 180),
-    constraint dom_parada__altura     check ("alturaEstructura" >= 0)
-);
+-- Gestion de guias, rutas, etapas, recorridos, evaluaciones, experiencias y credenciales
 
 -- ============================================================================
--- 1. LIMPIEZA DE TABLAS DEL BLOQUE 2 (en orden inverso de dependencia)
+-- 0. LIMPIEZA DE OBJETOS PROPIOS DEL BLOQUE 2
 -- ============================================================================
+drop function if exists "buscarRutas" cascade;
+drop function if exists "canjearCredencial" cascade;
+drop function if exists "reporteRankingRutas" cascade;
+
 drop table if exists credencial cascade;
 drop table if exists "experienciaServicio" cascade;
 drop table if exists "experienciaHito" cascade;
@@ -52,471 +18,532 @@ drop table if exists "visitaHito" cascade;
 drop table if exists recorrido cascade;
 drop table if exists etapa cascade;
 drop table if exists "guiaRuta" cascade;
-drop table if exists tematica cascade;
+drop table if exists "categoriaTematica" cascade;
 drop table if exists "preferenciaTransporte" cascade;
 drop table if exists "rutaDinamica" cascade;
 drop table if exists "rutaFija" cascade;
 drop table if exists ruta cascade;
 drop table if exists "idiomaGuia" cascade;
 drop table if exists "especialidadGuia" cascade;
+drop table if exists guia cascade;
 
 -- ============================================================================
--- 2. ATRIBUTOS MULTIVALUADOS DE GUÍA
+-- 1. TABLAS DE DEPENDENCIA EXTERNA (PARA EJECUCION INDEPENDIENTE DE LA RAMA)
+-- Al hacer el merge final con Usuarios, Bloque 1 y Bloque 3, esta seccion se omite
 -- ============================================================================
+
+-- Usuarios transversal
+create table if not exists usuario (
+    "idUsuario" varchar(40) not null,
+    contrasena varchar(255) not null,
+    constraint "pkUsuario" primary key ("idUsuario")
+);
+
+create table if not exists visitante (
+    "tipoDocumento" varchar(15) not null,
+    "numeroDocumento" varchar(25) not null,
+    "paisOrigen" varchar(60) not null,
+    "idiomaNativo" varchar(40) not null,
+    "telefonoEmergencia" varchar(25) not null,
+    "grupoSanguineo" varchar(5) not null,
+    "idUsuario" varchar(40) not null,
+    constraint "pkVisitante" primary key ("tipoDocumento", "numeroDocumento"),
+    constraint "ukVisitanteUsuario" unique ("idUsuario"),
+    constraint "fkVisitanteUsuario" foreign key ("idUsuario")
+        references usuario ("idUsuario") on update cascade on delete cascade,
+    constraint "chkVisitanteDoc" check ("tipoDocumento" in ('cedula', 'pasaporte'))
+);
+
+create table if not exists "nombreVisitante" (
+    "tipoDocumento" varchar(15) not null,
+    "numeroDocumento" varchar(25) not null,
+    nombre varchar(60) not null,
+    constraint "pkNombreVisitante" primary key ("tipoDocumento", "numeroDocumento", nombre),
+    constraint "fkNvVisitante" foreign key ("tipoDocumento", "numeroDocumento")
+        references visitante ("tipoDocumento", "numeroDocumento") on update cascade on delete cascade
+);
+
+create table if not exists "apellidoVisitante" (
+    "tipoDocumento" varchar(15) not null,
+    "numeroDocumento" varchar(25) not null,
+    apellido varchar(60) not null,
+    constraint "pkApellidoVisitante" primary key ("tipoDocumento", "numeroDocumento", apellido),
+    constraint "fkAvVisitante" foreign key ("tipoDocumento", "numeroDocumento")
+        references visitante ("tipoDocumento", "numeroDocumento") on update cascade on delete cascade
+);
+
+create table if not exists comercio (
+    rif varchar(20) not null,
+    "razonSocial" varchar(120) not null,
+    "categoriaComercial" varchar(60) not null,
+    aforo integer not null,
+    "permisoSanitario" varchar(60) not null,
+    "cuentaBancaria" varchar(30) not null,
+    latitud numeric(9,6) not null,
+    longitud numeric(9,6) not null,
+    elevacion numeric(8,2) not null,
+    "alturaEstructura" numeric(6,2) not null default 0,
+    "idUsuario" varchar(40) not null,
+    constraint "pkComercio" primary key (rif),
+    constraint "ukComercioRazon" unique ("razonSocial"),
+    constraint "ukComercioUsuario" unique ("idUsuario"),
+    constraint "fkComercioUsuario" foreign key ("idUsuario")
+        references usuario ("idUsuario") on update cascade on delete cascade,
+    constraint "chkComercioAforo" check (aforo >= 1)
+);
+
+-- Bloque 1 (Iliany - estructura identica a su script)
+create table if not exists estado (
+    "nombreEstado" varchar(60) not null,
+    constraint "pkEstado" primary key ("nombreEstado")
+);
+
+create table if not exists municipio (
+    "nombreEstado" varchar(60) not null,
+    "nombreMunicipio" varchar(80) not null,
+    constraint "pkMunicipio" primary key ("nombreEstado", "nombreMunicipio"),
+    constraint "fkMunicipioEstado" foreign key ("nombreEstado")
+        references estado ("nombreEstado") on update cascade on delete restrict
+);
+
+create table if not exists parroquia (
+    "nombreEstado" varchar(60) not null,
+    "nombreMunicipio" varchar(80) not null,
+    "nombreParroquia" varchar(80) not null,
+    constraint "pkParroquia" primary key ("nombreEstado", "nombreMunicipio", "nombreParroquia"),
+    constraint "fkParroquiaMunicipio" foreign key ("nombreEstado", "nombreMunicipio")
+        references municipio ("nombreEstado", "nombreMunicipio") on update cascade on delete restrict
+);
+
+create table if not exists categoria (
+    "nombreCategoria" varchar(60) not null,
+    descripcion varchar(300),
+    constraint "pkCategoria" primary key ("nombreCategoria")
+);
+
+create table if not exists hito (
+    "nombreEstado" varchar(60) not null,
+    "nombreMunicipio" varchar(80) not null,
+    "nombreParroquia" varchar(80) not null,
+    "nombreHito" varchar(120) not null,
+    "estadoOperativo" varchar(30) not null default 'disponible',
+    "estadoConservacion" varchar(30),
+    "libreAcceso" boolean not null,
+    latitud numeric(9,6) not null,
+    longitud numeric(9,6) not null,
+    elevacion numeric(8,2) not null,
+    "alturaEstructura" numeric(6,2) not null default 0,
+    constraint "pkHito" primary key ("nombreEstado", "nombreMunicipio", "nombreParroquia", "nombreHito"),
+    constraint "fkHitoParroquia" foreign key ("nombreEstado", "nombreMunicipio", "nombreParroquia")
+        references parroquia ("nombreEstado", "nombreMunicipio", "nombreParroquia") on update cascade on delete restrict
+);
+
+-- Bloque 3 (Leonardo - minimas para Etapa)
+create table if not exists via (
+    "codigoVia" varchar(30) not null,
+    "nombreVia" varchar(120) not null,
+    "tipoVia" varchar(40) not null,
+    "condicionTerreno" varchar(40) not null,
+    desnivel numeric(6,2),
+    "estadoVia" varchar(30) not null default 'habilitada',
+    constraint "pkVia" primary key ("codigoVia")
+);
+
+create table if not exists "paradaTransporte" (
+    "codigoOficial" varchar(30) not null,
+    "nombreParada" varchar(120) not null,
+    "modalidadTrans" varchar(40) not null,
+    "tarifaBasica" numeric(10,2) not null,
+    "nivelAccesibilidad" varchar(40) not null,
+    "disponibilidadOperativa" varchar(30) not null default 'activa',
+    "frecuenciaPaso" integer not null,
+    "capacidadAforo" integer not null,
+    latitud numeric(9,6) not null,
+    longitud numeric(9,6) not null,
+    elevacion numeric(8,2) not null,
+    "alturaEstructura" numeric(6,2) not null default 0,
+    constraint "pkParadaTransporte" primary key ("codigoOficial")
+);
+
+-- ============================================================================
+-- 2. TABLAS DEL BLOQUE 2 (VERONICA BETANCOURT - 18 TABLAS)
+-- ============================================================================
+
+-- Gestion de Guias Turisticos
+create table guia (
+    rtn varchar(20) not null,
+    "codigoLicencia" varchar(30) not null,
+    "nombreCompleto" varchar(120) not null,
+    "acreditacionOficial" varchar(80) not null,
+    "aniosTrayectoria" integer not null,
+    "tarifaHoraria" numeric(10,2) not null,
+    "zonaGeografica" varchar(100) not null,
+    "idUsuario" varchar(40) not null,
+    constraint "pkGuia" primary key (rtn, "codigoLicencia"),
+    -- RR-05
+    constraint "ukGuiaUsuario" unique ("idUsuario"),
+    constraint "fkGuiaUsuario" foreign key ("idUsuario")
+        references usuario ("idUsuario") on update cascade on delete cascade,
+    -- RR-06
+    constraint "chkGuiaTrayectoria" check ("aniosTrayectoria" >= 0),
+    constraint "chkGuiaTarifa" check ("tarifaHoraria" >= 0)
+);
+
 create table "especialidadGuia" (
-    rtn              varchar(20)  not null,
-    "codigoLicencia" varchar(20)  not null,
-    especialidad     varchar(100) not null,
-    constraint pk_especialidad_guia primary key (rtn, "codigoLicencia", especialidad),
-    constraint fk_especialidad_guia__guia foreign key (rtn, "codigoLicencia")
-        references guia (rtn, "codigoLicencia")
-        on update cascade on delete cascade
+    rtn varchar(20) not null,
+    "codigoLicencia" varchar(30) not null,
+    especialidad varchar(60) not null,
+    constraint "pkEspecialidadGuia" primary key (rtn, "codigoLicencia", especialidad),
+    constraint "fkEgGuia" foreign key (rtn, "codigoLicencia")
+        references guia (rtn, "codigoLicencia") on update cascade on delete cascade
 );
 
 create table "idiomaGuia" (
-    rtn              varchar(20) not null,
-    "codigoLicencia" varchar(20) not null,
-    idioma           varchar(80) not null,
-    constraint pk_idioma_guia primary key (rtn, "codigoLicencia", idioma),
-    constraint fk_idioma_guia__guia foreign key (rtn, "codigoLicencia")
-        references guia (rtn, "codigoLicencia")
-        on update cascade on delete cascade
+    rtn varchar(20) not null,
+    "codigoLicencia" varchar(30) not null,
+    idioma varchar(40) not null,
+    constraint "pkIdiomaGuia" primary key (rtn, "codigoLicencia", idioma),
+    constraint "fkIgGuia" foreign key (rtn, "codigoLicencia")
+        references guia (rtn, "codigoLicencia") on update cascade on delete cascade
 );
 
--- ============================================================================
--- 3. RUTA Y SU ESPECIALIZACIÓN TOTAL Y DISJUNTA (RutaFija / RutaDinamica)
---    Implementa: [RR-25] (con trigger) y [RR-26]
--- ============================================================================
+-- Gestion de Rutas y Etapas
 create table ruta (
-    "nombreEstado"       varchar(60)  not null,
-    "nombreMunicipio"    varchar(80)  not null,
-    "nombreRuta"         varchar(200) not null,
-    "duracionEstimada"   numeric(8,2) not null,
-    "mejorHorarioInicio" time         not null,
-    "nivelDificultad"    varchar(30)  not null,
-    "tipoRuta"           varchar(10)  not null,
-    constraint pk_ruta primary key ("nombreEstado", "nombreMunicipio", "nombreRuta"),
-    constraint fk_ruta__municipio foreign key ("nombreEstado", "nombreMunicipio")
-        references municipio ("nombreEstado", "nombreMunicipio")
-        on update cascade on delete restrict,
-    constraint exp_ruta_rr26_duracion check ("duracionEstimada" > 0),
-    constraint dom_ruta__tipo         check ("tipoRuta" in ('fija', 'dinamica')),
-    constraint dom_ruta__dificultad   check (
-        "nivelDificultad" in ('facil', 'moderado', 'dificil', 'experto')
-    )
+    "nombreEstado" varchar(60) not null,
+    "nombreMunicipio" varchar(80) not null,
+    "nombreRuta" varchar(120) not null,
+    "duracionEstimada" integer not null, -- expresada en minutos
+    "mejorHorarioInicio" time not null,
+    "nivelDificultad" varchar(20) not null,
+    "tipoRuta" varchar(15) not null,
+    constraint "pkRuta" primary key ("nombreEstado", "nombreMunicipio", "nombreRuta"),
+    constraint "fkRutaMunicipio" foreign key ("nombreEstado", "nombreMunicipio")
+        references municipio ("nombreEstado", "nombreMunicipio") on update cascade on delete restrict,
+    -- RR-26
+    constraint "chkRutaDuracion" check ("duracionEstimada" > 0),
+    constraint "chkRutaDificultad" check ("nivelDificultad" in ('baja', 'media', 'alta')),
+    constraint "chkRutaTipo" check ("tipoRuta" in ('fija', 'dinamica'))
 );
 
 create table "rutaFija" (
-    "nombreEstado"    varchar(60)  not null,
-    "nombreMunicipio" varchar(80)  not null,
-    "nombreRuta"      varchar(200) not null,
-    constraint pk_ruta_fija primary key ("nombreEstado", "nombreMunicipio", "nombreRuta"),
-    constraint fk_ruta_fija__ruta foreign key ("nombreEstado", "nombreMunicipio", "nombreRuta")
-        references ruta ("nombreEstado", "nombreMunicipio", "nombreRuta")
-        on update cascade on delete cascade
+    "nombreEstado" varchar(60) not null,
+    "nombreMunicipio" varchar(80) not null,
+    "nombreRuta" varchar(120) not null,
+    constraint "pkRutaFija" primary key ("nombreEstado", "nombreMunicipio", "nombreRuta"),
+    constraint "fkRutaFijaRuta" foreign key ("nombreEstado", "nombreMunicipio", "nombreRuta")
+        references ruta ("nombreEstado", "nombreMunicipio", "nombreRuta") on update cascade on delete cascade
 );
 
 create table "rutaDinamica" (
-    "nombreEstado"    varchar(60)  not null,
-    "nombreMunicipio" varchar(80)  not null,
-    "nombreRuta"      varchar(200) not null,
-    "tipoDocumento"   varchar(20)  not null,
-    "numeroDocumento" varchar(30)  not null,
-    constraint pk_ruta_dinamica primary key ("nombreEstado", "nombreMunicipio", "nombreRuta"),
-    constraint fk_ruta_dinamica__ruta foreign key ("nombreEstado", "nombreMunicipio", "nombreRuta")
-        references ruta ("nombreEstado", "nombreMunicipio", "nombreRuta")
-        on update cascade on delete cascade,
-    constraint fk_ruta_dinamica__visitante foreign key ("tipoDocumento", "numeroDocumento")
-        references visitante ("tipoDocumento", "numeroDocumento")
-        on update cascade on delete restrict
+    "nombreEstado" varchar(60) not null,
+    "nombreMunicipio" varchar(80) not null,
+    "nombreRuta" varchar(120) not null,
+    "tipoDocumento" varchar(15) not null,
+    "numeroDocumento" varchar(25) not null,
+    constraint "pkRutaDinamica" primary key ("nombreEstado", "nombreMunicipio", "nombreRuta"),
+    constraint "fkRutaDinamicaRuta" foreign key ("nombreEstado", "nombreMunicipio", "nombreRuta")
+        references ruta ("nombreEstado", "nombreMunicipio", "nombreRuta") on update cascade on delete cascade,
+    constraint "fkRutaDinamicaVisitante" foreign key ("tipoDocumento", "numeroDocumento")
+        references visitante ("tipoDocumento", "numeroDocumento") on update cascade on delete cascade
 );
 
--- ============================================================================
--- 4. PREFERENCIAS DE TRANSPORTE, TEMÁTICAS Y ASIGNACIÓN DE GUÍAS
--- ============================================================================
 create table "preferenciaTransporte" (
-    "nombreEstado"          varchar(60)  not null,
-    "nombreMunicipio"       varchar(80)  not null,
-    "nombreRuta"            varchar(200) not null,
-    "preferenciaTransporte" varchar(80)  not null,
-    constraint pk_preferencia_transporte primary key (
-        "nombreEstado", "nombreMunicipio", "nombreRuta", "preferenciaTransporte"
-    ),
-    constraint fk_pref_transporte__ruta foreign key ("nombreEstado", "nombreMunicipio", "nombreRuta")
-        references ruta ("nombreEstado", "nombreMunicipio", "nombreRuta")
-        on update cascade on delete cascade
+    "nombreEstado" varchar(60) not null,
+    "nombreMunicipio" varchar(80) not null,
+    "nombreRuta" varchar(120) not null,
+    "preferenciaTransporte" varchar(40) not null,
+    constraint "pkPreferenciaTransporte" primary key
+        ("nombreEstado", "nombreMunicipio", "nombreRuta", "preferenciaTransporte"),
+    constraint "fkPtRutaDinamica" foreign key ("nombreEstado", "nombreMunicipio", "nombreRuta")
+        references "rutaDinamica" ("nombreEstado", "nombreMunicipio", "nombreRuta") on update cascade on delete cascade
 );
 
-create table tematica (
-    "nombreEstado"    varchar(60)  not null,
-    "nombreMunicipio" varchar(80)  not null,
-    "nombreRuta"      varchar(200) not null,
-    "nombreCategoria" varchar(60)  not null,
-    constraint pk_tematica primary key (
-        "nombreEstado", "nombreMunicipio", "nombreRuta", "nombreCategoria"
-    ),
-    constraint fk_tematica__ruta foreign key ("nombreEstado", "nombreMunicipio", "nombreRuta")
-        references ruta ("nombreEstado", "nombreMunicipio", "nombreRuta")
-        on update cascade on delete cascade,
-    constraint fk_tematica__categoria foreign key ("nombreCategoria")
-        references categoria ("nombreCategoria")
-        on update cascade on delete restrict
+create table "categoriaTematica" (
+    "nombreEstado" varchar(60) not null,
+    "nombreMunicipio" varchar(80) not null,
+    "nombreRuta" varchar(120) not null,
+    "nombreCategoria" varchar(60) not null,
+    constraint "pkCategoriaTematica" primary key
+        ("nombreEstado", "nombreMunicipio", "nombreRuta", "nombreCategoria"),
+    constraint "fkCtRuta" foreign key ("nombreEstado", "nombreMunicipio", "nombreRuta")
+        references ruta ("nombreEstado", "nombreMunicipio", "nombreRuta") on update cascade on delete cascade,
+    constraint "fkCtCategoria" foreign key ("nombreCategoria")
+        references categoria ("nombreCategoria") on update cascade on delete restrict
 );
 
 create table "guiaRuta" (
-    rtn               varchar(20)  not null,
-    "codigoLicencia"  varchar(20)  not null,
-    "nombreEstado"    varchar(60)  not null,
-    "nombreMunicipio" varchar(80)  not null,
-    "nombreRuta"      varchar(200) not null,
-    constraint pk_guia_ruta primary key (
-        rtn, "codigoLicencia", "nombreEstado", "nombreMunicipio", "nombreRuta"
-    ),
-    constraint fk_guia_ruta__guia foreign key (rtn, "codigoLicencia")
-        references guia (rtn, "codigoLicencia")
-        on update cascade on delete restrict,
-    constraint fk_guia_ruta__ruta foreign key ("nombreEstado", "nombreMunicipio", "nombreRuta")
-        references ruta ("nombreEstado", "nombreMunicipio", "nombreRuta")
-        on update cascade on delete cascade
+    rtn varchar(20) not null,
+    "codigoLicencia" varchar(30) not null,
+    "nombreEstado" varchar(60) not null,
+    "nombreMunicipio" varchar(80) not null,
+    "nombreRuta" varchar(120) not null,
+    constraint "pkGuiaRuta" primary key
+        (rtn, "codigoLicencia", "nombreEstado", "nombreMunicipio", "nombreRuta"),
+    constraint "fkGrGuia" foreign key (rtn, "codigoLicencia")
+        references guia (rtn, "codigoLicencia") on update cascade on delete cascade,
+    constraint "fkGrRuta" foreign key ("nombreEstado", "nombreMunicipio", "nombreRuta")
+        references ruta ("nombreEstado", "nombreMunicipio", "nombreRuta") on update cascade on delete cascade
 );
 
--- ============================================================================
--- 5. ETAPA DE RUTA (Secuencia ordenada de Hitos y Paradas de Transporte)
---    Implementa: [RR-28], [RR-29], [RR-30] (parcial), [RR-32]
--- ============================================================================
 create table etapa (
-    "nombreEstadoRuta"    varchar(60)  not null,
-    "nombreMunicipioRuta" varchar(80)  not null,
-    "nombreRuta"          varchar(200) not null,
-    "numeroSecuencia"     integer      not null,
-    "modoTransporte"      varchar(50),
-    "tiempoDesdeAnterior" numeric(8,2),
-    -- Arco hacia Hito (4 columnas)
-    "nombreEstadoHito"    varchar(60),
+    "nombreEstadoRuta" varchar(60) not null,
+    "nombreMunicipioRuta" varchar(80) not null,
+    "nombreRuta" varchar(120) not null,
+    "numeroSecuencia" integer not null,
+    "modoTransporte" varchar(30),
+    "tiempoDesdeAnterior" integer, -- expresado en minutos
+    "nombreEstadoHito" varchar(60),
     "nombreMunicipioHito" varchar(80),
-    "nombreParroquia"     varchar(80),
-    "nombreHito"          varchar(120),
-    -- Arco hacia ParadaTransporte (1 columna)
-    "codigoOficial"       varchar(20),
-    -- Vía de acceso (obligatoria desde la etapa 2)
-    "codigoVia"           varchar(20),
-
-    constraint pk_etapa primary key (
-        "nombreEstadoRuta", "nombreMunicipioRuta", "nombreRuta", "numeroSecuencia"
-    ),
-    constraint fk_etapa__ruta foreign key ("nombreEstadoRuta", "nombreMunicipioRuta", "nombreRuta")
-        references ruta ("nombreEstado", "nombreMunicipio", "nombreRuta")
-        on update cascade on delete cascade,
-    constraint fk_etapa__hito foreign key (
-        "nombreEstadoHito", "nombreMunicipioHito", "nombreParroquia", "nombreHito"
-    )
-        references hito ("nombreEstado", "nombreMunicipio", "nombreParroquia", "nombreHito")
-        on update cascade on delete restrict,
-    constraint fk_etapa__parada foreign key ("codigoOficial")
-        references "paradaTransporte" ("codigoOficial")
-        on update cascade on delete restrict,
-    constraint fk_etapa__via foreign key ("codigoVia")
-        references via ("codigoVia")
-        on update cascade on delete restrict,
-
-    -- [RR-28] Las 4 columnas de Hito son todas nulas o ninguna lo es
-    constraint exp_etapa_rr28_hito_completo check (
-        ("nombreEstadoHito" is null and "nombreMunicipioHito" is null
-         and "nombreParroquia" is null and "nombreHito" is null)
+    "nombreParroquia" varchar(80),
+    "nombreHito" varchar(120),
+    "codigoOficial" varchar(30),
+    "codigoVia" varchar(30),
+    constraint "pkEtapa" primary key
+        ("nombreEstadoRuta", "nombreMunicipioRuta", "nombreRuta", "numeroSecuencia"),
+    constraint "fkEtapaRuta" foreign key ("nombreEstadoRuta", "nombreMunicipioRuta", "nombreRuta")
+        references ruta ("nombreEstado", "nombreMunicipio", "nombreRuta") on update cascade on delete cascade,
+    constraint "fkEtapaHito" foreign key ("nombreEstadoHito", "nombreMunicipioHito", "nombreParroquia", "nombreHito")
+        references hito ("nombreEstado", "nombreMunicipio", "nombreParroquia", "nombreHito") on update cascade on delete restrict,
+    constraint "fkEtapaParada" foreign key ("codigoOficial")
+        references "paradaTransporte" ("codigoOficial") on update cascade on delete restrict,
+    constraint "fkEtapaVia" foreign key ("codigoVia")
+        references via ("codigoVia") on update cascade on delete restrict,
+    -- RR-28
+    constraint "chkEtapaFkHito" check (
+        ("nombreEstadoHito" is null and "nombreMunicipioHito" is null and "nombreParroquia" is null and "nombreHito" is null)
         or
-        ("nombreEstadoHito" is not null and "nombreMunicipioHito" is not null
-         and "nombreParroquia" is not null and "nombreHito" is not null)
+        ("nombreEstadoHito" is not null and "nombreMunicipioHito" is not null and "nombreParroquia" is not null and "nombreHito" is not null)
     ),
-    -- [RR-29] Arco exclusivo: Hito XOR ParadaTransporte
-    constraint exp_etapa_rr29_arco_exclusivo check (
+    -- RR-29
+    constraint "chkEtapaArcoExclusivo" check (
         ("nombreHito" is not null and "codigoOficial" is null)
         or
         ("nombreHito" is null and "codigoOficial" is not null)
     ),
-    -- [RR-30] Número de secuencia mayor o igual a 1
-    constraint exp_etapa_rr30_secuencia check ("numeroSecuencia" >= 1),
-    -- [RR-32] Desde etapa 2: vía, modo de transporte y tiempo obligatorios
-    constraint exp_etapa_rr32_desde_segunda check (
+    -- RR-30 (parte inferior)
+    constraint "chkEtapaSecuencia" check ("numeroSecuencia" >= 1),
+    -- RR-32
+    constraint "chkEtapaPosteriorPrimera" check (
         "numeroSecuencia" = 1
-        or (
-            "numeroSecuencia" > 1
-            and "codigoVia" is not null
-            and "modoTransporte" is not null
-            and "tiempoDesdeAnterior" is not null
-            and "tiempoDesdeAnterior" >= 0
-        )
-    ),
-    constraint dom_etapa__tiempo check (
-        "tiempoDesdeAnterior" is null or "tiempoDesdeAnterior" >= 0
+        or
+        ("codigoVia" is not null and "modoTransporte" is not null and "tiempoDesdeAnterior" is not null and "tiempoDesdeAnterior" >= 0)
     )
 );
 
--- ============================================================================
--- 6. RECORRIDO DE RUTA Y VISITA A HITO (Historial verificado del Visitante)
---    Implementa: [RR-33]
--- ============================================================================
+-- Recorridos, Visitas y Evaluaciones
 create table recorrido (
-    "codigoRecorrido"     varchar(30)  not null,
-    "fechaRealizacion"    date         not null,
-    "estadoRecorrido"     varchar(20)  not null,
-    "tipoDocumento"       varchar(20)  not null,
-    "numeroDocumento"     varchar(30)  not null,
-    "nombreEstadoRuta"    varchar(60)  not null,
-    "nombreMunicipioRuta" varchar(80)  not null,
-    "nombreRuta"          varchar(200) not null,
-    constraint pk_recorrido primary key ("codigoRecorrido"),
-    constraint fk_recorrido__visitante foreign key ("tipoDocumento", "numeroDocumento")
-        references visitante ("tipoDocumento", "numeroDocumento")
-        on update cascade on delete restrict,
-    constraint fk_recorrido__ruta foreign key ("nombreEstadoRuta", "nombreMunicipioRuta", "nombreRuta")
-        references ruta ("nombreEstado", "nombreMunicipio", "nombreRuta")
-        on update cascade on delete restrict,
-    constraint exp_recorrido_rr33_estado check (
-        "estadoRecorrido" in ('enCurso', 'completado')
-    )
+    "codigoRecorrido" serial not null,
+    "fechaRealizacion" date not null,
+    "estadoRecorrido" varchar(20) not null default 'enCurso',
+    "tipoDocumento" varchar(15) not null,
+    "numeroDocumento" varchar(25) not null,
+    "nombreEstadoRuta" varchar(60) not null,
+    "nombreMunicipioRuta" varchar(80) not null,
+    "nombreRuta" varchar(120) not null,
+    constraint "pkRecorrido" primary key ("codigoRecorrido"),
+    constraint "fkRecorridoVisitante" foreign key ("tipoDocumento", "numeroDocumento")
+        references visitante ("tipoDocumento", "numeroDocumento") on update cascade on delete cascade,
+    constraint "fkRecorridoRuta" foreign key ("nombreEstadoRuta", "nombreMunicipioRuta", "nombreRuta")
+        references ruta ("nombreEstado", "nombreMunicipio", "nombreRuta") on update cascade on delete restrict,
+    -- RR-33
+    constraint "chkRecorridoEstado" check ("estadoRecorrido" in ('enCurso', 'completado'))
 );
 
 create table "visitaHito" (
-    "tipoDocumento"       varchar(20)  not null,
-    "numeroDocumento"     varchar(30)  not null,
-    "fechaHora"           timestamp    not null,
-    "nombreEstadoHito"    varchar(60)  not null,
-    "nombreMunicipioHito" varchar(80)  not null,
-    "nombreParroquia"     varchar(80)  not null,
-    "nombreHito"          varchar(120) not null,
-    constraint pk_visita_hito primary key (
-        "tipoDocumento", "numeroDocumento", "fechaHora",
-        "nombreEstadoHito", "nombreMunicipioHito", "nombreParroquia", "nombreHito"
-    ),
-    constraint fk_visita_hito__visitante foreign key ("tipoDocumento", "numeroDocumento")
-        references visitante ("tipoDocumento", "numeroDocumento")
-        on update cascade on delete restrict,
-    constraint fk_visita_hito__hito foreign key (
-        "nombreEstadoHito", "nombreMunicipioHito", "nombreParroquia", "nombreHito"
-    )
-        references hito ("nombreEstado", "nombreMunicipio", "nombreParroquia", "nombreHito")
-        on update cascade on delete restrict
+    "tipoDocumento" varchar(15) not null,
+    "numeroDocumento" varchar(25) not null,
+    "fechaHora" timestamp not null default current_timestamp,
+    "nombreEstadoHito" varchar(60) not null,
+    "nombreMunicipioHito" varchar(80) not null,
+    "nombreParroquia" varchar(80) not null,
+    "nombreHito" varchar(120) not null,
+    constraint "pkVisitaHito" primary key
+        ("tipoDocumento", "numeroDocumento", "fechaHora", "nombreEstadoHito", "nombreMunicipioHito", "nombreParroquia", "nombreHito"),
+    constraint "fkVhVisitante" foreign key ("tipoDocumento", "numeroDocumento")
+        references visitante ("tipoDocumento", "numeroDocumento") on update cascade on delete cascade,
+    constraint "fkVhHito" foreign key ("nombreEstadoHito", "nombreMunicipioHito", "nombreParroquia", "nombreHito")
+        references hito ("nombreEstado", "nombreMunicipio", "nombreParroquia", "nombreHito") on update cascade on delete restrict
 );
 
--- ============================================================================
--- 7. EVALUACIÓN DE EXPERIENCIA (Inmutable ante UPDATE)
---    Implementa: [RR-34], [RR-35], [RR-36] (y [RR-37], [RR-38] por trigger)
--- ============================================================================
 create table evaluacion (
-    "codigoResena"          varchar(30) not null,
-    calificacion            integer     not null,
-    "indiceSeguridad"       integer     not null,
-    "fechaEmision"          date        not null,
-    opinion                 text        not null,
-    "verificacionRecorrido" boolean     not null default false,
-    "tipoDocumento"         varchar(20) not null,
-    "numeroDocumento"       varchar(30) not null,
-    -- Arco hacia Hito (4 columnas)
-    "nombreEstadoHito"      varchar(60),
-    "nombreMunicipioHito"   varchar(80),
-    "nombreParroquia"       varchar(80),
-    "nombreHito"            varchar(120),
-    -- Arco hacia Ruta (3 columnas)
-    "nombreEstadoRuta"      varchar(60),
-    "nombreMunicipioRuta"   varchar(80),
-    "nombreRuta"            varchar(200),
-
-    constraint pk_evaluacion primary key ("codigoResena"),
-    constraint fk_evaluacion__visitante foreign key ("tipoDocumento", "numeroDocumento")
-        references visitante ("tipoDocumento", "numeroDocumento")
-        on update cascade on delete restrict,
-    constraint fk_evaluacion__hito foreign key (
-        "nombreEstadoHito", "nombreMunicipioHito", "nombreParroquia", "nombreHito"
-    )
-        references hito ("nombreEstado", "nombreMunicipio", "nombreParroquia", "nombreHito")
-        on update cascade on delete restrict,
-    constraint fk_evaluacion__ruta foreign key ("nombreEstadoRuta", "nombreMunicipioRuta", "nombreRuta")
-        references ruta ("nombreEstado", "nombreMunicipio", "nombreRuta")
-        on update cascade on delete restrict,
-
-    -- [RR-36] Escala de 1 a 5
-    constraint exp_evaluacion_rr36_calificacion check (calificacion between 1 and 5),
-    constraint exp_evaluacion_rr36_seguridad    check ("indiceSeguridad" between 1 and 5),
-    -- [RR-34] Clave foránea de Hito completa o nula
-    constraint exp_evaluacion_rr34_hito_completo check (
-        ("nombreEstadoHito" is null and "nombreMunicipioHito" is null
-         and "nombreParroquia" is null and "nombreHito" is null)
+    "codigoResena" serial not null,
+    calificacion integer not null,
+    "indiceSeguridad" integer not null,
+    "fechaEmision" date not null default current_date,
+    opinion varchar(1000) not null,
+    "verificacionRecorrido" boolean not null,
+    "tipoDocumento" varchar(15) not null,
+    "numeroDocumento" varchar(25) not null,
+    "nombreEstadoHito" varchar(60),
+    "nombreMunicipioHito" varchar(80),
+    "nombreParroquia" varchar(80),
+    "nombreHito" varchar(120),
+    "nombreEstadoRuta" varchar(60),
+    "nombreMunicipioRuta" varchar(80),
+    "nombreRuta" varchar(120),
+    constraint "pkEvaluacion" primary key ("codigoResena"),
+    constraint "fkEvaluacionVisitante" foreign key ("tipoDocumento", "numeroDocumento")
+        references visitante ("tipoDocumento", "numeroDocumento") on update cascade on delete cascade,
+    constraint "fkEvaluacionHito" foreign key ("nombreEstadoHito", "nombreMunicipioHito", "nombreParroquia", "nombreHito")
+        references hito ("nombreEstado", "nombreMunicipio", "nombreParroquia", "nombreHito") on update cascade on delete restrict,
+    constraint "fkEvaluacionRuta" foreign key ("nombreEstadoRuta", "nombreMunicipioRuta", "nombreRuta")
+        references ruta ("nombreEstado", "nombreMunicipio", "nombreRuta") on update cascade on delete restrict,
+    -- RR-34
+    constraint "chkEvaluacionFkHito" check (
+        ("nombreEstadoHito" is null and "nombreMunicipioHito" is null and "nombreParroquia" is null and "nombreHito" is null)
         or
-        ("nombreEstadoHito" is not null and "nombreMunicipioHito" is not null
-         and "nombreParroquia" is not null and "nombreHito" is not null)
+        ("nombreEstadoHito" is not null and "nombreMunicipioHito" is not null and "nombreParroquia" is not null and "nombreHito" is not null)
     ),
-    -- [RR-34] Clave foránea de Ruta completa o nula
-    constraint exp_evaluacion_rr34_ruta_completa check (
+    constraint "chkEvaluacionFkRuta" check (
         ("nombreEstadoRuta" is null and "nombreMunicipioRuta" is null and "nombreRuta" is null)
         or
         ("nombreEstadoRuta" is not null and "nombreMunicipioRuta" is not null and "nombreRuta" is not null)
     ),
-    -- [RR-35] Arco exclusivo: Hito XOR Ruta
-    constraint exp_evaluacion_rr35_arco_exclusivo check (
+    -- RR-35
+    constraint "chkEvaluacionArcoExclusivo" check (
         ("nombreHito" is not null and "nombreRuta" is null)
         or
         ("nombreHito" is null and "nombreRuta" is not null)
-    )
+    ),
+    -- RR-36
+    constraint "chkEvaluacionCalificacion" check (calificacion between 1 and 5),
+    constraint "chkEvaluacionSeguridad" check ("indiceSeguridad" between 1 and 5)
 );
 
--- ============================================================================
--- 8. SERVICIO COMERCIAL Y EXPERIENCIA PROMOCIONAL
---    Implementa: [RR-39], [RR-40], [RR-41]
--- ============================================================================
+-- Servicios, Experiencias Promocionales y Credenciales Digitales
 create table servicio (
-    rif              varchar(20)   not null,
-    "nombreServicio" varchar(150)  not null,
-    tipologia        varchar(80)   not null,
-    precio           numeric(12,2) not null,
-    constraint pk_servicio primary key (rif, "nombreServicio"),
-    constraint fk_servicio__comercio foreign key (rif)
-        references comercio (rif)
-        on update cascade on delete cascade,
-    constraint exp_servicio_rr39_precio check (precio >= 0)
+    rif varchar(20) not null,
+    "nombreServicio" varchar(100) not null,
+    tipologia varchar(40) not null,
+    precio numeric(10,2) not null,
+    constraint "pkServicio" primary key (rif, "nombreServicio"),
+    constraint "fkServicioComercio" foreign key (rif)
+        references comercio (rif) on update cascade on delete cascade,
+    -- RR-39
+    constraint "chkServicioPrecio" check (precio >= 0)
 );
 
 create table experiencia (
-    titulo                varchar(200)  not null,
-    "fechaActivacion"     date          not null,
-    descripcion           text          not null,
-    "precioTotal"         numeric(12,2) not null,
-    "cupoMaximo"          integer       not null,
-    "porcentajeDescuento" numeric(5,2)  not null,
-    "fechaVencimiento"    date          not null,
-    "codigoPromocional"   varchar(50),
-    rif                   varchar(20)   not null,
-    rtn                   varchar(20)   not null,
-    "codigoLicencia"      varchar(20)   not null,
-    "nombreEstadoRuta"    varchar(60)   not null,
-    "nombreMunicipioRuta" varchar(80)   not null,
-    "nombreRuta"          varchar(200)  not null,
-
-    constraint pk_experiencia primary key (titulo, "fechaActivacion"),
-    constraint fk_experiencia__comercio foreign key (rif)
-        references comercio (rif)
-        on update cascade on delete restrict,
-    constraint fk_experiencia__guia foreign key (rtn, "codigoLicencia")
-        references guia (rtn, "codigoLicencia")
-        on update cascade on delete restrict,
-    constraint fk_experiencia__ruta foreign key ("nombreEstadoRuta", "nombreMunicipioRuta", "nombreRuta")
-        references ruta ("nombreEstado", "nombreMunicipio", "nombreRuta")
-        on update cascade on delete restrict,
-
-    -- [RR-40] Vencimiento posterior a activación
-    constraint exp_experiencia_rr40_fechas    check ("fechaVencimiento" > "fechaActivacion"),
-    -- [RR-41] Cupo, precio y descuento válidos
-    constraint exp_experiencia_rr41_precio    check ("precioTotal" >= 0),
-    constraint exp_experiencia_rr41_cupo      check ("cupoMaximo" >= 1),
-    constraint exp_experiencia_rr41_descuento check ("porcentajeDescuento" between 0 and 100)
+    titulo varchar(120) not null,
+    "fechaActivacion" date not null,
+    descripcion varchar(500) not null,
+    "precioTotal" numeric(10,2) not null,
+    "cupoMaximo" integer not null,
+    "porcentajeDescuento" numeric(5,2) not null,
+    "fechaVencimiento" date not null,
+    "codigoPromocional" varchar(30),
+    rif varchar(20) not null,
+    rtn varchar(20) not null,
+    "codigoLicencia" varchar(30) not null,
+    "nombreEstadoRuta" varchar(60) not null,
+    "nombreMunicipioRuta" varchar(80) not null,
+    "nombreRuta" varchar(120) not null,
+    constraint "pkExperiencia" primary key (titulo, "fechaActivacion"),
+    constraint "fkExperienciaComercio" foreign key (rif)
+        references comercio (rif) on update cascade on delete cascade,
+    constraint "fkExperienciaGuia" foreign key (rtn, "codigoLicencia")
+        references guia (rtn, "codigoLicencia") on update cascade on delete restrict,
+    constraint "fkExperienciaRuta" foreign key ("nombreEstadoRuta", "nombreMunicipioRuta", "nombreRuta")
+        references ruta ("nombreEstado", "nombreMunicipio", "nombreRuta") on update cascade on delete restrict,
+    -- RR-40
+    constraint "chkExperienciaFechas" check ("fechaVencimiento" > "fechaActivacion"),
+    -- RR-41
+    constraint "chkExperienciaCupo" check ("cupoMaximo" >= 1),
+    constraint "chkExperienciaPrecio" check ("precioTotal" >= 0),
+    constraint "chkExperienciaDescuento" check ("porcentajeDescuento" between 0 and 100)
 );
 
 create table "experienciaHito" (
-    titulo            varchar(200) not null,
-    "fechaActivacion" date         not null,
-    "nombreEstado"    varchar(60)  not null,
-    "nombreMunicipio" varchar(80)  not null,
-    "nombreParroquia" varchar(80)  not null,
-    "nombreHito"      varchar(120) not null,
-    constraint pk_experiencia_hito primary key (
-        titulo, "fechaActivacion", "nombreEstado", "nombreMunicipio", "nombreParroquia", "nombreHito"
-    ),
-    constraint fk_exp_hito__experiencia foreign key (titulo, "fechaActivacion")
-        references experiencia (titulo, "fechaActivacion")
-        on update cascade on delete cascade,
-    constraint fk_exp_hito__hito foreign key (
-        "nombreEstado", "nombreMunicipio", "nombreParroquia", "nombreHito"
-    )
-        references hito ("nombreEstado", "nombreMunicipio", "nombreParroquia", "nombreHito")
-        on update cascade on delete restrict
+    titulo varchar(120) not null,
+    "fechaActivacion" date not null,
+    "nombreEstado" varchar(60) not null,
+    "nombreMunicipio" varchar(80) not null,
+    "nombreParroquia" varchar(80) not null,
+    "nombreHito" varchar(120) not null,
+    constraint "pkExperienciaHito" primary key
+        (titulo, "fechaActivacion", "nombreEstado", "nombreMunicipio", "nombreParroquia", "nombreHito"),
+    constraint "fkEhExperiencia" foreign key (titulo, "fechaActivacion")
+        references experiencia (titulo, "fechaActivacion") on update cascade on delete cascade,
+    constraint "fkEhHito" foreign key ("nombreEstado", "nombreMunicipio", "nombreParroquia", "nombreHito")
+        references hito ("nombreEstado", "nombreMunicipio", "nombreParroquia", "nombreHito") on update cascade on delete restrict
 );
 
 create table "experienciaServicio" (
-    titulo            varchar(200) not null,
-    "fechaActivacion" date         not null,
-    rif               varchar(20)  not null,
-    "nombreServicio"  varchar(150) not null,
-    constraint pk_experiencia_servicio primary key (titulo, "fechaActivacion", rif, "nombreServicio"),
-    constraint fk_exp_servicio__experiencia foreign key (titulo, "fechaActivacion")
-        references experiencia (titulo, "fechaActivacion")
-        on update cascade on delete cascade,
-    constraint fk_exp_servicio__servicio foreign key (rif, "nombreServicio")
-        references servicio (rif, "nombreServicio")
-        on update cascade on delete restrict
+    titulo varchar(120) not null,
+    "fechaActivacion" date not null,
+    rif varchar(20) not null,
+    "nombreServicio" varchar(100) not null,
+    constraint "pkExperienciaServicio" primary key
+        (titulo, "fechaActivacion", rif, "nombreServicio"),
+    constraint "fkEsExperiencia" foreign key (titulo, "fechaActivacion")
+        references experiencia (titulo, "fechaActivacion") on update cascade on delete cascade,
+    constraint "fkEsServicio" foreign key (rif, "nombreServicio")
+        references servicio (rif, "nombreServicio") on update cascade on delete restrict
 );
 
--- ============================================================================
--- 9. CREDENCIAL DIGITAL DE ACCESO (Protegida contra DELETE)
---    Implementa: [RR-42], [RR-43], [RR-45], [RR-46] (parcial), [RR-48]
--- ============================================================================
 create table credencial (
-    "codigoVerificacion"    varchar(50)   not null,
-    "fechaProgramada"       date          not null,
-    "horaProgramada"        time          not null,
-    "montoAbonado"          numeric(12,2) not null,
-    "cantidadBeneficiarios" integer       not null,
-    "estadoPase"            varchar(20)   not null,
-    "horaInicio"            time          not null,
-    "horaFin"               time          not null,
-    "fechaHoraCanje"        timestamp,
-    "tipoDocumento"         varchar(20)   not null,
-    "numeroDocumento"       varchar(30)   not null,
-    -- Arco hacia Hito (4 columnas)
-    "nombreEstadoHito"      varchar(60),
-    "nombreMunicipioHito"   varchar(80),
-    "nombreParroquia"       varchar(80),
-    "nombreHito"            varchar(120),
-    -- Arco hacia Servicio (2 columnas)
-    rif                     varchar(20),
-    "nombreServicio"        varchar(150),
-    -- Usuario validador (Comercio o Guía)
-    "idUsuarioValida"       integer,
-
-    constraint pk_credencial primary key ("codigoVerificacion"),
-    constraint fk_credencial__visitante foreign key ("tipoDocumento", "numeroDocumento")
-        references visitante ("tipoDocumento", "numeroDocumento")
-        on update cascade on delete restrict,
-    constraint fk_credencial__hito foreign key (
-        "nombreEstadoHito", "nombreMunicipioHito", "nombreParroquia", "nombreHito"
-    )
-        references hito ("nombreEstado", "nombreMunicipio", "nombreParroquia", "nombreHito")
-        on update cascade on delete restrict,
-    constraint fk_credencial__servicio foreign key (rif, "nombreServicio")
-        references servicio (rif, "nombreServicio")
-        on update cascade on delete restrict,
-    constraint fk_credencial__usuario_valida foreign key ("idUsuarioValida")
-        references usuario ("idUsuario")
-        on update cascade on delete restrict,
-
-    -- [RR-45] Estados válidos del pase
-    constraint exp_credencial_rr45_estado check (
-        "estadoPase" in ('emitido', 'canjeado', 'cancelado', 'vencido')
-    ),
-    -- [RR-48] Horario autorizado, beneficiarios y monto
-    constraint exp_credencial_rr48_horario       check ("horaInicio" < "horaFin"),
-    constraint exp_credencial_rr48_beneficiarios check ("cantidadBeneficiarios" >= 1),
-    constraint exp_credencial_rr48_monto         check ("montoAbonado" >= 0),
-    -- [RR-42] Clave foránea de Hito completa o nula
-    constraint exp_credencial_rr42_hito_completo check (
-        ("nombreEstadoHito" is null and "nombreMunicipioHito" is null
-         and "nombreParroquia" is null and "nombreHito" is null)
+    "codigoVerificacion" varchar(30) not null,
+    "fechaProgramada" date not null,
+    "horaProgramada" time not null,
+    "montoAbonado" numeric(10,2) not null,
+    "cantidadBeneficiarios" integer not null,
+    "estadoPase" varchar(20) not null default 'emitido',
+    "horaInicio" time not null,
+    "horaFin" time not null,
+    "fechaHoraCanje" timestamp,
+    "tipoDocumento" varchar(15) not null,
+    "numeroDocumento" varchar(25) not null,
+    "nombreEstadoHito" varchar(60),
+    "nombreMunicipioHito" varchar(80),
+    "nombreParroquia" varchar(80),
+    "nombreHito" varchar(120),
+    rif varchar(20),
+    "nombreServicio" varchar(100),
+    "idUsuarioValida" varchar(40),
+    constraint "pkCredencial" primary key ("codigoVerificacion"),
+    constraint "fkCredencialVisitante" foreign key ("tipoDocumento", "numeroDocumento")
+        references visitante ("tipoDocumento", "numeroDocumento") on update cascade on delete restrict,
+    constraint "fkCredencialHito" foreign key ("nombreEstadoHito", "nombreMunicipioHito", "nombreParroquia", "nombreHito")
+        references hito ("nombreEstado", "nombreMunicipio", "nombreParroquia", "nombreHito") on update cascade on delete restrict,
+    constraint "fkCredencialServicio" foreign key (rif, "nombreServicio")
+        references servicio (rif, "nombreServicio") on update cascade on delete restrict,
+    constraint "fkCredencialValidador" foreign key ("idUsuarioValida")
+        references usuario ("idUsuario") on update cascade on delete restrict,
+    -- RR-42
+    constraint "chkCredencialFkHito" check (
+        ("nombreEstadoHito" is null and "nombreMunicipioHito" is null and "nombreParroquia" is null and "nombreHito" is null)
         or
-        ("nombreEstadoHito" is not null and "nombreMunicipioHito" is not null
-         and "nombreParroquia" is not null and "nombreHito" is not null)
+        ("nombreEstadoHito" is not null and "nombreMunicipioHito" is not null and "nombreParroquia" is not null and "nombreHito" is not null)
     ),
-    -- [RR-42] Clave foránea de Servicio completa o nula
-    constraint exp_credencial_rr42_serv_completo check (
+    constraint "chkCredencialFkServicio" check (
         (rif is null and "nombreServicio" is null)
         or
         (rif is not null and "nombreServicio" is not null)
     ),
-    -- [RR-43] Arco exclusivo: Hito XOR Servicio
-    constraint exp_credencial_rr43_arco_exclusivo check (
+    -- RR-43
+    constraint "chkCredencialArcoExclusivo" check (
         ("nombreHito" is not null and "nombreServicio" is null)
         or
         ("nombreHito" is null and "nombreServicio" is not null)
     ),
-    -- [RR-46] Canjeado si y solo si tiene validador y fecha/hora de canje
-    constraint exp_credencial_rr46_canje_completo check (
-        ("estadoPase" = 'canjeado') = ("idUsuarioValida" is not null and "fechaHoraCanje" is not null)
+    -- RR-45
+    constraint "chkCredencialEstado" check ("estadoPase" in ('emitido', 'canjeado', 'cancelado', 'vencido')),
+    -- RR-46
+    constraint "chkCredencialCanjeConsistencia" check (
+        ("estadoPase" = 'canjeado' and "idUsuarioValida" is not null and "fechaHoraCanje" is not null)
+        or
+        ("estadoPase" <> 'canjeado' and "idUsuarioValida" is null and "fechaHoraCanje" is null)
+    ),
+    -- RR-47
+    constraint "chkCredencialCanjeHorario" check (
+        "estadoPase" <> 'canjeado'
+        or
+        ("fechaHoraCanje"::date = "fechaProgramada"
+         and "fechaHoraCanje"::time >= "horaInicio"
+         and "fechaHoraCanje"::time < "horaFin")
+    ),
+    -- RR-48
+    constraint "chkCredencialRangos" check (
+        "horaInicio" < "horaFin" and "cantidadBeneficiarios" >= 1 and "montoAbonado" >= 0
     )
 );
