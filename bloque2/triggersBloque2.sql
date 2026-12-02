@@ -1,65 +1,35 @@
--- LIMPIEZA PREVIA PARA RE-EJECUCION LIMPIA
--- ============================================================================
-drop trigger if exists trg_ruta_subtipo on ruta;
-drop trigger if exists trg_ruta_fija_subtipo on "rutaFija";
-drop trigger if exists trg_ruta_dinamica_subtipo on "rutaDinamica";
-drop trigger if exists trg_ruta_min_etapas on ruta;
-drop trigger if exists trg_etapa_min_etapas on etapa;
-drop trigger if exists trg_etapa_secuencia on etapa;
-drop trigger if exists trg_etapa_extremos_hito on etapa;
-drop trigger if exists trg_eval_no_update on evaluacion;
-drop trigger if exists trg_eval_verificacion on evaluacion;
-drop trigger if exists trg_cred_no_delete on credencial;
-drop trigger if exists trg_cred_hito_libre_acceso on credencial;
-drop trigger if exists trg_cred_validador_autorizado on credencial;
-drop trigger if exists trg_cred_canje_fecha_hora on credencial;
+-- Triggers para reglas de integridad del Bloque 2
 
-drop function if exists fn_validar_ruta_subtipo() cascade;
-drop function if exists fn_validar_ruta_min_etapas() cascade;
-drop function if exists fn_validar_etapa_secuencia() cascade;
-drop function if exists fn_validar_etapa_extremos_hito() cascade;
-drop function if exists fn_bloquear_update_evaluacion() cascade;
-drop function if exists fn_verificar_evaluacion() cascade;
-drop function if exists fn_bloquear_delete_credencial() cascade;
-drop function if exists fn_validar_credencial_hito() cascade;
-drop function if exists fn_validar_credencial_validador() cascade;
-drop function if exists fn_validar_credencial_canje() cascade;
+-- 0. LIMPIEZA DE TRIGGERS PREVIOS
 
--- ============================================================================
--- TRIGGER 1 [RR-25]: Especializacion total y disjunta de Ruta
--- Verifica al final de la transaccion (DEFERRABLE) que cada ruta exista
--- unicamente en rutaFija o en rutaDinamica segun su columna tipoRuta.
--- ============================================================================
-create or replace function fn_validar_ruta_subtipo()
+drop trigger if exists trg_b2_ruta_especializacion on ruta;
+drop trigger if exists trg_b2_ruta_fija_tipo on "rutaFija";
+drop trigger if exists trg_b2_ruta_dinamica_tipo on "rutaDinamica";
+drop trigger if exists trg_b2_ruta_etapas_min on ruta;
+drop trigger if exists trg_b2_etapa_integridad on etapa;
+drop trigger if exists trg_b2_evaluacion_verificar on evaluacion;
+drop trigger if exists trg_b2_evaluacion_inmutable on evaluacion;
+drop trigger if exists trg_b2_credencial_hito_pagado on credencial;
+drop trigger if exists trg_b2_credencial_validacion on credencial;
+drop trigger if exists trg_b2_credencial_no_eliminar on credencial;
+
+
+-- 1. [RR-25] ESPECIALIZACION TOTAL Y DISJUNTA DE RUTA (FIJA VS DINAMICA)
+
+create or replace function fn_trg_b2_ruta_especializacion()
 returns trigger
 language plpgsql
 as $$
 declare
-    v_estado    varchar(60);
-    v_municipio varchar(80);
-    v_ruta      varchar(120);
-    v_tipo      varchar(15);
-    v_en_fija   integer;
-    v_en_din    integer;
+    v_ruta        ruta%rowtype;
+    v_en_fija     integer;
+    v_en_dinamica integer;
 begin
-    if tg_table_name = 'ruta' then
-        if tg_op = 'DELETE' then
-            return null;
-        end if;
-        v_estado    := new."nombreEstado";
-        v_municipio := new."nombreMunicipio";
-        v_ruta      := new."nombreRuta";
-    else
-        v_estado    := coalesce(new."nombreEstado", old."nombreEstado");
-        v_municipio := coalesce(new."nombreMunicipio", old."nombreMunicipio");
-        v_ruta      := coalesce(new."nombreRuta", old."nombreRuta");
-    end if;
-
-    select "tipoRuta" into v_tipo
+    select * into v_ruta
     from ruta
-    where "nombreEstado" = v_estado
-      and "nombreMunicipio" = v_municipio
-      and "nombreRuta" = v_ruta;
+    where "nombreEstado" = new."nombreEstado"
+      and "nombreMunicipio" = new."nombreMunicipio"
+      and "nombreRuta" = new."nombreRuta";
 
     if not found then
         return null;
@@ -67,179 +37,146 @@ begin
 
     select count(*) into v_en_fija
     from "rutaFija"
-    where "nombreEstado" = v_estado
-      and "nombreMunicipio" = v_municipio
-      and "nombreRuta" = v_ruta;
+    where "nombreEstado" = v_ruta."nombreEstado"
+      and "nombreMunicipio" = v_ruta."nombreMunicipio"
+      and "nombreRuta" = v_ruta."nombreRuta";
 
-    select count(*) into v_en_din
+    select count(*) into v_en_dinamica
     from "rutaDinamica"
-    where "nombreEstado" = v_estado
-      and "nombreMunicipio" = v_municipio
-      and "nombreRuta" = v_ruta;
+    where "nombreEstado" = v_ruta."nombreEstado"
+      and "nombreMunicipio" = v_ruta."nombreMunicipio"
+      and "nombreRuta" = v_ruta."nombreRuta";
 
-    if (v_en_fija + v_en_din) <> 1 then
-        raise exception 'RR-25: La ruta "%" (%, %) debe pertenecer exactamente a rutaFija o rutaDinamica (fija=%, dinamica=%).',
-            v_ruta, v_estado, v_municipio, v_en_fija, v_en_din;
+    if v_ruta."tipoRuta" = 'fija' and (v_en_fija <> 1 or v_en_dinamica <> 0) then
+        raise exception 'Integridad [RR-25]: La ruta fija "%" debe existir exclusivamente en rutaFija.', v_ruta."nombreRuta";
     end if;
 
-    if v_tipo = 'fija' and v_en_fija <> 1 then
-        raise exception 'RR-25: La ruta "%" tiene tipoRuta=''fija'', pero no esta en rutaFija.', v_ruta;
-    end if;
-
-    if v_tipo = 'dinamica' and v_en_din <> 1 then
-        raise exception 'RR-25: La ruta "%" tiene tipoRuta=''dinamica'', pero no esta en rutaDinamica.', v_ruta;
+    if v_ruta."tipoRuta" = 'dinamica' and (v_en_dinamica <> 1 or v_en_fija <> 0) then
+        raise exception 'Integridad [RR-25]: La ruta dinamica "%" debe existir exclusivamente en rutaDinamica.', v_ruta."nombreRuta";
     end if;
 
     return null;
 end;
 $$;
 
-create constraint trigger trg_ruta_subtipo
+create constraint trigger trg_b2_ruta_especializacion
 after insert or update on ruta
 deferrable initially deferred
-for each row execute function fn_validar_ruta_subtipo();
+for each row
+execute function fn_trg_b2_ruta_especializacion();
 
-create constraint trigger trg_ruta_fija_subtipo
-after insert or update or delete on "rutaFija"
-deferrable initially deferred
-for each row execute function fn_validar_ruta_subtipo();
+create or replace function fn_trg_b2_ruta_subtipo_unico()
+returns trigger
+language plpgsql
+as $$
+declare
+    v_tipo varchar(15);
+begin
+    select "tipoRuta" into v_tipo
+    from ruta
+    where "nombreEstado" = new."nombreEstado"
+      and "nombreMunicipio" = new."nombreMunicipio"
+      and "nombreRuta" = new."nombreRuta";
 
-create constraint trigger trg_ruta_dinamica_subtipo
-after insert or update or delete on "rutaDinamica"
-deferrable initially deferred
-for each row execute function fn_validar_ruta_subtipo();
+    if TG_TABLE_NAME = 'rutaFija' then
+        if v_tipo <> 'fija' then
+            raise exception 'Integridad [RR-25]: La ruta "%" no tiene tipoRuta = fija.', new."nombreRuta";
+        end if;
+        if exists (
+            select 1 from "rutaDinamica"
+            where "nombreEstado" = new."nombreEstado"
+              and "nombreMunicipio" = new."nombreMunicipio"
+              and "nombreRuta" = new."nombreRuta"
+        ) then
+            raise exception 'Integridad [RR-25]: La ruta "%" ya esta registrada como dinamica.', new."nombreRuta";
+        end if;
+    elsif TG_TABLE_NAME = 'rutaDinamica' then
+        if v_tipo <> 'dinamica' then
+            raise exception 'Integridad [RR-25]: La ruta "%" no tiene tipoRuta = dinamica.', new."nombreRuta";
+        end if;
+        if exists (
+            select 1 from "rutaFija"
+            where "nombreEstado" = new."nombreEstado"
+              and "nombreMunicipio" = new."nombreMunicipio"
+              and "nombreRuta" = new."nombreRuta"
+        ) then
+            raise exception 'Integridad [RR-25]: La ruta "%" ya esta registrada como fija.', new."nombreRuta";
+        end if;
+    end if;
 
--- ============================================================================
--- TRIGGER 2 [RR-27]: Toda ruta debe tener al menos 2 etapas (origen y destino)
--- ============================================================================
-create or replace function fn_validar_ruta_min_etapas()
+    return new;
+end;
+$$;
+
+create trigger trg_b2_ruta_fija_tipo
+before insert or update on "rutaFija"
+for each row
+execute function fn_trg_b2_ruta_subtipo_unico();
+
+create trigger trg_b2_ruta_dinamica_tipo
+before insert or update on "rutaDinamica"
+for each row
+execute function fn_trg_b2_ruta_subtipo_unico();
+
+
+-- 2. [RR-27, RR-30, RR-31] INTEGRIDAD DE ETAPAS DE RUTA
+--    - Minimo 2 etapas por ruta
+--    - Numeracion consecutiva desde 1 sin saltos
+--    - Primera y ultima etapa son hitos
+
+create or replace function fn_trg_b2_etapa_integridad()
 returns trigger
 language plpgsql
 as $$
 declare
     v_estado    varchar(60);
-    v_municipio varchar(80);
+    v_municipio varchar(60);
     v_ruta      varchar(120);
-    v_existe    boolean;
     v_total     integer;
+    v_min_seq   integer;
+    v_max_seq   integer;
+    v_hito_ini  varchar(120);
+    v_hito_fin  varchar(120);
 begin
-    if tg_table_name = 'ruta' then
+    if TG_TABLE_NAME = 'ruta' then
         v_estado    := new."nombreEstado";
         v_municipio := new."nombreMunicipio";
         v_ruta      := new."nombreRuta";
     else
-        v_estado    := coalesce(new."nombreEstadoRuta", old."nombreEstadoRuta");
-        v_municipio := coalesce(new."nombreMunicipioRuta", old."nombreMunicipioRuta");
-        v_ruta      := coalesce(new."nombreRuta", old."nombreRuta");
+        if TG_OP = 'DELETE' then
+            v_estado    := old."nombreEstadoRuta";
+            v_municipio := old."nombreMunicipioRuta";
+            v_ruta      := old."nombreRuta";
+        else
+            v_estado    := new."nombreEstadoRuta";
+            v_municipio := new."nombreMunicipioRuta";
+            v_ruta      := new."nombreRuta";
+        end if;
     end if;
 
-    select exists(
+    -- Si la ruta ya fue eliminada en cascada, no se valida
+    if not exists (
         select 1 from ruta
         where "nombreEstado" = v_estado
           and "nombreMunicipio" = v_municipio
           and "nombreRuta" = v_ruta
-    ) into v_existe;
-
-    if not v_existe then
+    ) then
         return null;
     end if;
 
-    select count(*) into v_total
+    select count(*), min("numeroSecuencia"), max("numeroSecuencia")
+      into v_total, v_min_seq, v_max_seq
     from etapa
     where "nombreEstadoRuta" = v_estado
       and "nombreMunicipioRuta" = v_municipio
       and "nombreRuta" = v_ruta;
 
     if v_total < 2 then
-        raise exception 'RR-27: La ruta "%" (%, %) debe tener al menos 2 etapas (actual: %).',
-            v_ruta, v_estado, v_municipio, v_total;
+        raise exception 'Integridad [RR-27]: La ruta "%" debe tener al menos 2 etapas (origen y destino).', v_ruta;
     end if;
 
-    return null;
-end;
-$$;
-
-create constraint trigger trg_ruta_min_etapas
-after insert on ruta
-deferrable initially deferred
-for each row execute function fn_validar_ruta_min_etapas();
-
-create constraint trigger trg_etapa_min_etapas
-after insert or delete on etapa
-deferrable initially deferred
-for each row execute function fn_validar_ruta_min_etapas();
-
--- ============================================================================
--- TRIGGER 3 [RR-30]: Etapas numeradas consecutivamente desde 1 sin saltos
--- ============================================================================
-create or replace function fn_validar_etapa_secuencia()
-returns trigger
-language plpgsql
-as $$
-declare
-    v_estado    varchar(60);
-    v_municipio varchar(80);
-    v_ruta      varchar(120);
-    v_total     integer;
-    v_min       integer;
-    v_max       integer;
-begin
-    v_estado    := coalesce(new."nombreEstadoRuta", old."nombreEstadoRuta");
-    v_municipio := coalesce(new."nombreMunicipioRuta", old."nombreMunicipioRuta");
-    v_ruta      := coalesce(new."nombreRuta", old."nombreRuta");
-
-    select count(*), min("numeroSecuencia"), max("numeroSecuencia")
-    into v_total, v_min, v_max
-    from etapa
-    where "nombreEstadoRuta" = v_estado
-      and "nombreMunicipioRuta" = v_municipio
-      and "nombreRuta" = v_ruta;
-
-    if v_total = 0 then
-        return null;
-    end if;
-
-    if v_min <> 1 or v_max <> v_total then
-        raise exception 'RR-30: Las etapas de "%" deben numerarse consecutivamente desde 1 sin saltos (min=%, max=%, total=%).',
-            v_ruta, v_min, v_max, v_total;
-    end if;
-
-    return null;
-end;
-$$;
-
-create constraint trigger trg_etapa_secuencia
-after insert or update or delete on etapa
-deferrable initially deferred
-for each row execute function fn_validar_etapa_secuencia();
-
--- ============================================================================
--- TRIGGER 4 [RR-31]: La primera y ultima etapa de toda ruta deben ser Hitos
--- ============================================================================
-create or replace function fn_validar_etapa_extremos_hito()
-returns trigger
-language plpgsql
-as $$
-declare
-    v_estado    varchar(60);
-    v_municipio varchar(80);
-    v_ruta      varchar(120);
-    v_max       integer;
-    v_hito_ini  varchar(120);
-    v_hito_fin  varchar(120);
-begin
-    v_estado    := coalesce(new."nombreEstadoRuta", old."nombreEstadoRuta");
-    v_municipio := coalesce(new."nombreMunicipioRuta", old."nombreMunicipioRuta");
-    v_ruta      := coalesce(new."nombreRuta", old."nombreRuta");
-
-    select max("numeroSecuencia") into v_max
-    from etapa
-    where "nombreEstadoRuta" = v_estado
-      and "nombreMunicipioRuta" = v_municipio
-      and "nombreRuta" = v_ruta;
-
-    if v_max is null then
-        return null;
+    if v_min_seq <> 1 or v_max_seq <> v_total then
+        raise exception 'Integridad [RR-30]: Las etapas de "%" deben numerarse consecutivamente desde 1 sin saltos.', v_ruta;
     end if;
 
     select "nombreHito" into v_hito_ini
@@ -249,86 +186,64 @@ begin
       and "nombreRuta" = v_ruta
       and "numeroSecuencia" = 1;
 
-    if v_hito_ini is null then
-        raise exception 'RR-31: La etapa inicial (secuencia 1) de "%" debe ser un hito, no una parada.', v_ruta;
-    end if;
-
     select "nombreHito" into v_hito_fin
     from etapa
     where "nombreEstadoRuta" = v_estado
       and "nombreMunicipioRuta" = v_municipio
       and "nombreRuta" = v_ruta
-      and "numeroSecuencia" = v_max;
+      and "numeroSecuencia" = v_max_seq;
 
-    if v_hito_fin is null then
-        raise exception 'RR-31: La etapa final (secuencia %) de "%" debe ser un hito, no una parada.', v_max, v_ruta;
+    if v_hito_ini is null or v_hito_fin is null then
+        raise exception 'Integridad [RR-31]: La primera y la ultima etapa de "%" deben ser hitos turisticos.', v_ruta;
     end if;
 
     return null;
 end;
 $$;
 
-create constraint trigger trg_etapa_extremos_hito
+create constraint trigger trg_b2_ruta_etapas_min
+after insert on ruta
+deferrable initially deferred
+for each row
+execute function fn_trg_b2_etapa_integridad();
+
+create constraint trigger trg_b2_etapa_integridad
 after insert or update or delete on etapa
 deferrable initially deferred
-for each row execute function fn_validar_etapa_extremos_hito();
+for each row
+execute function fn_trg_b2_etapa_integridad();
 
--- ============================================================================
--- TRIGGER 5: Inmutabilidad de Evaluacion (bloquea UPDATE)
--- ============================================================================
-create or replace function fn_bloquear_update_evaluacion()
+
+-- 3. [RR-37, RR-38] EVALUACION VERIFICADA E INMUTABILIDAD DE RESENAS
+
+create or replace function fn_trg_b2_evaluacion_verificar()
 returns trigger
 language plpgsql
 as $$
-begin
-    raise exception 'Regla de negocio: Las evaluaciones son inmutables y no pueden editarse (codigoResena=%).',
-        old."codigoResena";
-end;
-$$;
-
-create trigger trg_eval_no_update
-before update on evaluacion
-for each row execute function fn_bloquear_update_evaluacion();
-
--- ============================================================================
--- TRIGGER 6 [RR-37 / RR-38]: Solo se evaluan rutas completadas o hitos visitados
--- ============================================================================
-create or replace function fn_verificar_evaluacion()
-returns trigger
-language plpgsql
-as $$
-declare
-    v_verificado boolean := false;
 begin
     if new."nombreRuta" is not null then
-        select exists(
-            select 1 from recorrido r
-            where r."tipoDocumento" = new."tipoDocumento"
-              and r."numeroDocumento" = new."numeroDocumento"
-              and r."nombreEstadoRuta" = new."nombreEstadoRuta"
-              and r."nombreMunicipioRuta" = new."nombreMunicipioRuta"
-              and r."nombreRuta" = new."nombreRuta"
-              and r."estadoRecorrido" = 'completado'
-        ) into v_verificado;
-
-        if not v_verificado then
-            raise exception 'RR-37: El visitante %-% no ha completado la ruta "%".',
-                new."tipoDocumento", new."numeroDocumento", new."nombreRuta";
+        if not exists (
+            select 1 from recorrido
+            where "tipoDocumento" = new."tipoDocumento"
+              and "numeroDocumento" = new."numeroDocumento"
+              and "nombreEstadoRuta" = new."nombreEstadoRuta"
+              and "nombreMunicipioRuta" = new."nombreMunicipioRuta"
+              and "nombreRuta" = new."nombreRuta"
+              and "estadoRecorrido" = 'completado'
+        ) then
+            raise exception 'Integridad [RR-37]: El visitante debe haber completado el recorrido de "%" antes de evaluarla.', new."nombreRuta";
         end if;
     elsif new."nombreHito" is not null then
-        select exists(
-            select 1 from "visitaHito" vh
-            where vh."tipoDocumento" = new."tipoDocumento"
-              and vh."numeroDocumento" = new."numeroDocumento"
-              and vh."nombreEstadoHito" = new."nombreEstadoHito"
-              and vh."nombreMunicipioHito" = new."nombreMunicipioHito"
-              and vh."nombreParroquia" = new."nombreParroquia"
-              and vh."nombreHito" = new."nombreHito"
-        ) into v_verificado;
-
-        if not v_verificado then
-            raise exception 'RR-38: El visitante %-% no tiene visita registrada en "%".',
-                new."tipoDocumento", new."numeroDocumento", new."nombreHito";
+        if not exists (
+            select 1 from "visitaHito"
+            where "tipoDocumento" = new."tipoDocumento"
+              and "numeroDocumento" = new."numeroDocumento"
+              and "nombreEstadoHito" = new."nombreEstadoHito"
+              and "nombreMunicipioHito" = new."nombreMunicipioHito"
+              and "nombreParroquia" = new."nombreParroquia"
+              and "nombreHito" = new."nombreHito"
+        ) then
+            raise exception 'Integridad [RR-38]: El visitante debe haber registrado su visita al hito "%" antes de evaluarlo.', new."nombreHito";
         end if;
     end if;
 
@@ -337,48 +252,45 @@ begin
 end;
 $$;
 
-create trigger trg_eval_verificacion
+create trigger trg_b2_evaluacion_verificar
 before insert on evaluacion
-for each row execute function fn_verificar_evaluacion();
+for each row
+execute function fn_trg_b2_evaluacion_verificar();
 
--- ============================================================================
--- TRIGGER 7 [RR-45]: Bloqueo de DELETE sobre Credencial (comprobante financiero)
--- ============================================================================
-create or replace function fn_bloquear_delete_credencial()
+create or replace function fn_trg_b2_evaluacion_inmutable()
 returns trigger
 language plpgsql
 as $$
 begin
-    raise exception 'RR-45: No se permite eliminar credenciales (%). Cambie estadoPase a ''cancelado''.',
-        old."codigoVerificacion";
+    raise exception 'Regla de negocio: Las evaluaciones emitidas son registros inmutables y no pueden modificarse.';
 end;
 $$;
 
-create trigger trg_cred_no_delete
-before delete on credencial
-for each row execute function fn_bloquear_delete_credencial();
+create trigger trg_b2_evaluacion_inmutable
+before update on evaluacion
+for each row
+execute function fn_trg_b2_evaluacion_inmutable();
 
--- ============================================================================
--- TRIGGER 8 [RR-44]: Credencial de hito solo para recintos pagados (libreAcceso = false)
--- ============================================================================
-create or replace function fn_validar_credencial_hito()
+
+-- 4. [RR-44, RR-45, RR-46, RR-49] REGLAS DE CREDENCIAL DIGITAL
+
+create or replace function fn_trg_b2_credencial_hito_pagado()
 returns trigger
 language plpgsql
 as $$
 declare
-    v_libre_acceso boolean;
+    v_libre boolean;
 begin
     if new."nombreHito" is not null then
-        select "libreAcceso" into v_libre_acceso
+        select "libreAcceso" into v_libre
         from hito
         where "nombreEstado" = new."nombreEstadoHito"
           and "nombreMunicipio" = new."nombreMunicipioHito"
           and "nombreParroquia" = new."nombreParroquia"
           and "nombreHito" = new."nombreHito";
 
-        if v_libre_acceso is true then
-            raise exception 'RR-44: El hito "%" es de libre acceso y no requiere credencial digital.',
-                new."nombreHito";
+        if v_libre is true then
+            raise exception 'Integridad [RR-44]: El hito "%" es de libre acceso y no requiere credencial digital.', new."nombreHito";
         end if;
     end if;
 
@@ -386,45 +298,33 @@ begin
 end;
 $$;
 
-create trigger trg_cred_hito_libre_acceso
+create trigger trg_b2_credencial_hito_pagado
 before insert or update on credencial
-for each row execute function fn_validar_credencial_hito();
+for each row
+execute function fn_trg_b2_credencial_hito_pagado();
 
--- ============================================================================
--- TRIGGER 9 [RR-49]: Solo el Comercio dueno del servicio o un Guia valida
--- ============================================================================
-create or replace function fn_validar_credencial_validador()
+create or replace function fn_trg_b2_credencial_validacion()
 returns trigger
 language plpgsql
 as $$
-declare
-    v_autorizado boolean := false;
 begin
+    if TG_OP = 'UPDATE' then
+        if old."estadoPase" <> 'emitido' and new."estadoPase" <> old."estadoPase" then
+            raise exception 'Integridad [RR-45/46]: Una credencial en estado "%" no puede cambiar a "%".',
+                old."estadoPase", new."estadoPase";
+        end if;
+    end if;
+
     if new."idUsuarioValida" is not null then
-        if new.rif is not null then
-            -- Credencial de servicio: solo valida el comercio dueno del servicio o un guia
-            select (
-                exists(
-                    select 1 from comercio c
-                    where c."idUsuario" = new."idUsuarioValida"
-                      and c.rif = new.rif
-                )
-                or exists(
-                    select 1 from guia g
-                    where g."idUsuario" = new."idUsuarioValida"
-                )
-            ) into v_autorizado;
-        else
-            -- Credencial de hito pagado: valida cualquier comercio aliado o guia certificado
-            select (
-                exists(select 1 from comercio c where c."idUsuario" = new."idUsuarioValida")
-                or exists(select 1 from guia g where g."idUsuario" = new."idUsuarioValida")
-            ) into v_autorizado;
+        if not exists (select 1 from comercio where "idUsuario" = new."idUsuarioValida")
+           and not exists (select 1 from guia where "idUsuario" = new."idUsuarioValida") then
+            raise exception 'Integridad [RR-49]: Solo un comercio aliado o un guia certificado puede validar una credencial.';
         end if;
 
-        if not v_autorizado then
-            raise exception 'RR-49: El usuario % no esta autorizado para validar esta credencial.',
-                new."idUsuarioValida";
+        if new.rif is not null
+           and exists (select 1 from comercio where "idUsuario" = new."idUsuarioValida")
+           and not exists (select 1 from comercio where rif = new.rif and "idUsuario" = new."idUsuarioValida") then
+            raise exception 'Esta credencial no corresponde al comercio que intenta validarla.';
         end if;
     end if;
 
@@ -432,41 +332,21 @@ begin
 end;
 $$;
 
-create trigger trg_cred_validador_autorizado
+create trigger trg_b2_credencial_validacion
 before insert or update on credencial
-for each row execute function fn_validar_credencial_validador();
+for each row
+execute function fn_trg_b2_credencial_validacion();
 
--- ============================================================================
--- TRIGGER 10 [RR-45 / RR-46 / RR-47]: Estados terminales irreversibles y canje
--- dentro de fecha y rango horario autorizado
--- ============================================================================
-create or replace function fn_validar_credencial_canje()
+create or replace function fn_trg_b2_credencial_no_eliminar()
 returns trigger
 language plpgsql
 as $$
 begin
-    if tg_op = 'UPDATE' and old."estadoPase" in ('canjeado', 'cancelado', 'vencido') then
-        raise exception 'RR-45 / RR-46: La credencial % se encuentra en estado "%" y no puede modificarse.',
-            old."codigoVerificacion", old."estadoPase";
-    end if;
-
-    if new."estadoPase" = 'canjeado' then
-        if new."fechaHoraCanje"::date <> new."fechaProgramada" then
-            raise exception 'RR-47: La fecha de canje (%) no coincide con la fecha programada (%).',
-                new."fechaHoraCanje"::date, new."fechaProgramada";
-        end if;
-
-        if new."fechaHoraCanje"::time < new."horaInicio"
-           or new."fechaHoraCanje"::time >= new."horaFin" then
-            raise exception 'RR-47: La hora de canje (%) esta fuera del rango autorizado [% - %).',
-                new."fechaHoraCanje"::time, new."horaInicio", new."horaFin";
-        end if;
-    end if;
-
-    return new;
+    raise exception 'Regla de negocio: Las credenciales digitales son comprobantes financieros y no pueden eliminarse.';
 end;
 $$;
 
-create trigger trg_cred_canje_fecha_hora
-before insert or update on credencial
-for each row execute function fn_validar_credencial_canje();
+create trigger trg_b2_credencial_no_eliminar
+before delete on credencial
+for each row
+execute function fn_trg_b2_credencial_no_eliminar();
