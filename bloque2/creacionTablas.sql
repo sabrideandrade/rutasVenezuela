@@ -1,6 +1,6 @@
 -- Creacion de tablas de rutas, etapas, recorridos, evaluaciones, experiencias y credenciales
 
--- 0. LIMPIEZA DE TABLAS PROPIAS DEL BLOQUE 2
+-- LIMPIEZA DE TABLAS PROPIAS DEL BLOQUE 2
 
 drop table if exists credencial cascade;
 drop table if exists "experienciaServicio" cascade;
