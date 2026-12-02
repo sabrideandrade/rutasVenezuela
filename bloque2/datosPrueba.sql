@@ -1,14 +1,13 @@
--- Carga de datos de prueba ampliados y verificados contra todas las reglas
+-- Carga de datos de prueba ampliados y compatibles con Usuarios y Bloque 1
 
 begin;
 
 truncate table credencial, "experienciaServicio", "experienciaHito", experiencia, servicio,
                evaluacion, "visitaHito", recorrido, etapa, "guiaRuta", "categoriaTematica",
-               "preferenciaTransporte", "rutaDinamica", "rutaFija", ruta,
-               "idiomaGuia", "especialidadGuia", guia restart identity cascade;
+               "preferenciaTransporte", "rutaDinamica", "rutaFija", ruta restart identity cascade;
 
 
--- 1. DATOS DE APOYO EXTERNO (IDEMPOTENTES CON ON CONFLICT DO NOTHING)
+-- DATOS DE APOYO TERRITORIAL, HITOS Y VIAS
 
 insert into estado values
 ('Distrito Capital'),
@@ -59,57 +58,28 @@ insert into hito values
 ('Falcon', 'Miranda', 'Santa Ana', 'Casco Historico de Coro', 'disponible', 'bueno', true, 11.409200, -69.677800, 20, 0),
 ('Falcon', 'Miranda', 'Santa Ana', 'Medanos de Coro', 'disponible', 'bueno', false, 11.425000, -69.671000, 15, 0),
 ('Bolivar', 'Gran Sabana', 'Santa Elena de Uairen', 'Salto Kama', 'disponible', 'bueno', false, 5.424100, -61.224800, 1020, 0),
-('Nueva Esparta', 'Maneiro', 'Pampatar', 'Castillo San Carlos de Borromeo', 'disponible', 'bueno', false, 10.996900, -63.796300, 12, 14)
+('Bolivar', 'Gran Sabana', 'Santa Elena de Uairen', 'Quebrada de Jaspe', 'disponible', 'bueno', false, 4.918600, -61.094700, 980, 0),
+('Nueva Esparta', 'Maneiro', 'Pampatar', 'Castillo San Carlos de Borromeo', 'disponible', 'bueno', false, 10.996900, -63.796300, 12, 14),
+('Nueva Esparta', 'Maneiro', 'Pampatar', 'Faro de Punta Ballena', 'disponible', 'bueno', true, 10.999200, -63.778500, 35, 18)
 on conflict ("nombreEstado", "nombreMunicipio", "nombreParroquia", "nombreHito") do nothing;
 
--- Usuarios, Visitantes y Comercios
-insert into usuario values
-('usr_vis_01', 'hash_vis_01'),
-('usr_vis_02', 'hash_vis_02'),
-('usr_vis_03', 'hash_vis_03'),
-('usr_vis_04', 'hash_vis_04'),
-('usr_guia_01', 'hash_guia_01'),
-('usr_guia_02', 'hash_guia_02'),
-('usr_guia_03', 'hash_guia_03'),
-('usr_guia_04', 'hash_guia_04'),
-('usr_com_01', 'hash_com_01'),
-('usr_com_02', 'hash_com_02'),
-('usr_com_03', 'hash_com_03')
-on conflict ("idUsuario") do nothing;
+do $$
+begin
+    if to_regclass('public."hitoCategoria"') is not null then
+        insert into "hitoCategoria" ("nombreEstado", "nombreMunicipio", "nombreParroquia", "nombreHito", "nombreCategoria")
+        select "nombreEstado", "nombreMunicipio", "nombreParroquia", "nombreHito", 'Historico'
+        from hito
+        on conflict do nothing;
+    end if;
 
-insert into visitante values
-('cedula', 'V-12.345.678', 'Venezuela', 'Espanol', '+58 414 5551234', 'O+', 'usr_vis_01'),
-('pasaporte', 'P-98765432', 'Colombia', 'Espanol', '+57 300 1112233', 'A+', 'usr_vis_02'),
-('cedula', 'V-24.889.110', 'Venezuela', 'Espanol', '+58 412 9988776', 'B+', 'usr_vis_03'),
-('pasaporte', 'US-44556677', 'Estados Unidos', 'Ingles', '+1 305 4449900', 'O-', 'usr_vis_04')
-on conflict ("tipoDocumento", "numeroDocumento") do nothing;
+    if to_regclass('public."horarioHito"') is not null then
+        insert into "horarioHito" ("nombreEstado", "nombreMunicipio", "nombreParroquia", "nombreHito", dia, "horaApertura", "horaCierre")
+        select "nombreEstado", "nombreMunicipio", "nombreParroquia", "nombreHito", 'lunes', time '08:00', time '17:00'
+        from hito
+        on conflict do nothing;
+    end if;
+end $$;
 
-insert into "nombreVisitante" values
-('cedula', 'V-12.345.678', 'Maria'),
-('cedula', 'V-12.345.678', 'Alejandra'),
-('pasaporte', 'P-98765432', 'Carlos'),
-('cedula', 'V-24.889.110', 'Valeria'),
-('pasaporte', 'US-44556677', 'David')
-on conflict ("tipoDocumento", "numeroDocumento", nombre) do nothing;
-
-insert into "apellidoVisitante" values
-('cedula', 'V-12.345.678', 'Perez'),
-('cedula', 'V-12.345.678', 'Gonzalez'),
-('pasaporte', 'P-98765432', 'Restrepo'),
-('cedula', 'V-24.889.110', 'Mendoza'),
-('pasaporte', 'US-44556677', 'Miller')
-on conflict ("tipoDocumento", "numeroDocumento", apellido) do nothing;
-
-insert into comercio values
-('J-30123456-1', 'Cafe del Casco Historico C.A.', 'Restaurante', 60, 'MS-2026-001', '0102-0001-00-0000123456',
- 10.505800, -66.913500, 900, 0, 'usr_com_01'),
-('J-40987654-2', 'Posada Los Medanos C.A.', 'Posada', 40, 'MS-2026-089', '0134-0002-00-0000654321',
- 11.408000, -69.676000, 20, 0, 'usr_com_02'),
-('J-50112233-3', 'Heladeria La Sierra Merida C.A.', 'Cafeteria', 45, 'MS-2026-144', '0108-0003-00-0000998877',
- 8.597900, -71.145000, 1630, 0, 'usr_com_03')
-on conflict (rif) do nothing;
-
--- Vias y Paradas minimas (Bloque 3)
 insert into via values
 ('VIA-CCS-01', 'Esquina La Torre a Madrices', 'boulevard', 'adoquinado', 0, 'habilitada'),
 ('VIA-CCS-02', 'Avenida Universidad', 'avenida', 'asfaltado', 5, 'habilitada'),
@@ -126,36 +96,91 @@ insert into "paradaTransporte" values
 on conflict ("codigoOficial") do nothing;
 
 
--- 2. GUIAS TURISTICOS, ESPECIALIDADES E IDIOMAS
+-- VISITANTES, GUIAS Y COMERCIOS
 
-insert into guia values
-('RTN-1001', 'LIC-CCS-01', 'Luis Marcano', 'MINTUR-2020-884', 8, 25.00, 'Distrito Capital y Miranda', 'usr_guia_01'),
-('RTN-2002', 'LIC-MER-02', 'Ana Rivas', 'MINTUR-2022-412', 5, 30.00, 'Merida y Andes', 'usr_guia_02'),
-('RTN-3003', 'LIC-FAL-03', 'Roberto Chirinos', 'MINTUR-2019-301', 10, 28.00, 'Falcon y Occidente', 'usr_guia_03'),
-('RTN-4004', 'LIC-BOL-04', 'Elena Paredes', 'MINTUR-2021-775', 6, 35.00, 'Bolivar y Guayana', 'usr_guia_04');
+do $$
+declare
+    v_uid integer;
+begin
+    if not exists (select 1 from visitante where "tipoDocumento" = 'cedula' and "numeroDocumento" = 'V-12.345.678') then
+        insert into usuario (contrasena) values ('hash_vis_01') returning "idUsuario" into v_uid;
+        insert into visitante values ('cedula', 'V-12.345.678', 'Venezuela', 'Espanol', '+58 414 5551234', 'O+', v_uid);
+        insert into "nombreVisitante" values ('cedula', 'V-12.345.678', 'Maria'), ('cedula', 'V-12.345.678', 'Alejandra');
+        insert into "apellidoVisitante" values ('cedula', 'V-12.345.678', 'Perez'), ('cedula', 'V-12.345.678', 'Gonzalez');
+    end if;
 
-insert into "especialidadGuia" values
-('RTN-1001', 'LIC-CCS-01', 'Historia Colonial'),
-('RTN-1001', 'LIC-CCS-01', 'Arquitectura'),
-('RTN-2002', 'LIC-MER-02', 'Ecoturismo y Montana'),
-('RTN-3003', 'LIC-FAL-03', 'Patrimonio UNESCO'),
-('RTN-4004', 'LIC-BOL-04', 'Turismo de Aventura');
+    if not exists (select 1 from visitante where "tipoDocumento" = 'pasaporte' and "numeroDocumento" = 'P-98765432') then
+        insert into usuario (contrasena) values ('hash_vis_02') returning "idUsuario" into v_uid;
+        insert into visitante values ('pasaporte', 'P-98765432', 'Colombia', 'Espanol', '+57 300 1112233', 'A+', v_uid);
+        insert into "nombreVisitante" values ('pasaporte', 'P-98765432', 'Carlos');
+        insert into "apellidoVisitante" values ('pasaporte', 'P-98765432', 'Restrepo');
+    end if;
 
-insert into "idiomaGuia" values
-('RTN-1001', 'LIC-CCS-01', 'Espanol'),
-('RTN-1001', 'LIC-CCS-01', 'Ingles'),
-('RTN-2002', 'LIC-MER-02', 'Espanol'),
-('RTN-2002', 'LIC-MER-02', 'Italiano'),
-('RTN-3003', 'LIC-FAL-03', 'Espanol'),
-('RTN-3003', 'LIC-FAL-03', 'Portugues'),
-('RTN-4004', 'LIC-BOL-04', 'Espanol'),
-('RTN-4004', 'LIC-BOL-04', 'Ingles');
+    if not exists (select 1 from visitante where "tipoDocumento" = 'cedula' and "numeroDocumento" = 'V-24.889.110') then
+        insert into usuario (contrasena) values ('hash_vis_03') returning "idUsuario" into v_uid;
+        insert into visitante values ('cedula', 'V-24.889.110', 'Venezuela', 'Espanol', '+58 412 9988776', 'B+', v_uid);
+        insert into "nombreVisitante" values ('cedula', 'V-24.889.110', 'Valeria');
+        insert into "apellidoVisitante" values ('cedula', 'V-24.889.110', 'Mendoza');
+    end if;
 
--- 3. RUTAS (FIJAS Y DINAMICAS) Y ETAPAS MEDIANTE sp_crear_ruta_completa
+    if not exists (select 1 from visitante where "tipoDocumento" = 'pasaporte' and "numeroDocumento" = 'US-44556677') then
+        insert into usuario (contrasena) values ('hash_vis_04') returning "idUsuario" into v_uid;
+        insert into visitante values ('pasaporte', 'US-44556677', 'Estados Unidos', 'Ingles', '+1 305 4449900', 'O-', v_uid);
+        insert into "nombreVisitante" values ('pasaporte', 'US-44556677', 'David');
+        insert into "apellidoVisitante" values ('pasaporte', 'US-44556677', 'Miller');
+    end if;
+
+    if not exists (select 1 from guia where rtn = 'RTN-1001' and "codigoLicencia" = 'LIC-CCS-01') then
+        insert into usuario (contrasena) values ('hash_guia_01') returning "idUsuario" into v_uid;
+        insert into guia values ('RTN-1001', 'LIC-CCS-01', 'Luis Marcano', 'MINTUR-2020-884', 8, 25.00, 'Distrito Capital y Miranda', v_uid);
+        insert into "especialidadGuia" values ('RTN-1001', 'LIC-CCS-01', 'Historia Colonial'), ('RTN-1001', 'LIC-CCS-01', 'Arquitectura');
+        insert into "idiomaGuia" values ('RTN-1001', 'LIC-CCS-01', 'Espanol'), ('RTN-1001', 'LIC-CCS-01', 'Ingles');
+    end if;
+
+    if not exists (select 1 from guia where rtn = 'RTN-2002' and "codigoLicencia" = 'LIC-MER-02') then
+        insert into usuario (contrasena) values ('hash_guia_02') returning "idUsuario" into v_uid;
+        insert into guia values ('RTN-2002', 'LIC-MER-02', 'Ana Rivas', 'MINTUR-2022-412', 5, 30.00, 'Merida y Andes', v_uid);
+        insert into "especialidadGuia" values ('RTN-2002', 'LIC-MER-02', 'Ecoturismo y Montana');
+        insert into "idiomaGuia" values ('RTN-2002', 'LIC-MER-02', 'Espanol'), ('RTN-2002', 'LIC-MER-02', 'Italiano');
+    end if;
+
+    if not exists (select 1 from guia where rtn = 'RTN-3003' and "codigoLicencia" = 'LIC-FAL-03') then
+        insert into usuario (contrasena) values ('hash_guia_03') returning "idUsuario" into v_uid;
+        insert into guia values ('RTN-3003', 'LIC-FAL-03', 'Roberto Chirinos', 'MINTUR-2019-301', 10, 28.00, 'Falcon y Occidente', v_uid);
+        insert into "especialidadGuia" values ('RTN-3003', 'LIC-FAL-03', 'Patrimonio UNESCO');
+        insert into "idiomaGuia" values ('RTN-3003', 'LIC-FAL-03', 'Espanol'), ('RTN-3003', 'LIC-FAL-03', 'Portugues');
+    end if;
+
+    if not exists (select 1 from guia where rtn = 'RTN-4004' and "codigoLicencia" = 'LIC-BOL-04') then
+        insert into usuario (contrasena) values ('hash_guia_04') returning "idUsuario" into v_uid;
+        insert into guia values ('RTN-4004', 'LIC-BOL-04', 'Elena Paredes', 'MINTUR-2021-775', 6, 35.00, 'Bolivar y Guayana', v_uid);
+        insert into "especialidadGuia" values ('RTN-4004', 'LIC-BOL-04', 'Turismo de Aventura');
+        insert into "idiomaGuia" values ('RTN-4004', 'LIC-BOL-04', 'Espanol'), ('RTN-4004', 'LIC-BOL-04', 'Ingles');
+    end if;
+
+    if not exists (select 1 from comercio where rif = 'J-30123456-1') then
+        insert into usuario (contrasena) values ('hash_com_01') returning "idUsuario" into v_uid;
+        insert into comercio values ('J-30123456-1', 'Cafe del Casco Historico C.A.', 'Restaurante', 60, 'MS-2026-001', '0102-0001-00-0000123456',
+                                     10.505800, -66.913500, 900, 0, v_uid);
+    end if;
+
+    if not exists (select 1 from comercio where rif = 'J-40987654-2') then
+        insert into usuario (contrasena) values ('hash_com_02') returning "idUsuario" into v_uid;
+        insert into comercio values ('J-40987654-2', 'Posada Los Medanos C.A.', 'Posada', 40, 'MS-2026-089', '0134-0002-00-0000654321',
+                                     11.408000, -69.676000, 20, 0, v_uid);
+    end if;
+
+    if not exists (select 1 from comercio where rif = 'J-50112233-3') then
+        insert into usuario (contrasena) values ('hash_com_03') returning "idUsuario" into v_uid;
+        insert into comercio values ('J-50112233-3', 'Heladeria La Sierra Merida C.A.', 'Cafeteria', 45, 'MS-2026-144', '0108-0003-00-0000998877',
+                                     8.597900, -71.145000, 1630, 0, v_uid);
+    end if;
+end $$;
 
 
--- Ruta 1 (Fija - Caracas)
-call sp_crear_ruta_completa(
+-- RUTAS (FIJAS Y DINAMICAS) Y ETAPAS
+
+select sp_crear_ruta_completa(
     'Distrito Capital', 'Libertador', 'Caracas Colonial',
     180, time '08:30', 'baja', 'fija', null, null,
     '[
@@ -168,8 +193,7 @@ call sp_crear_ruta_completa(
     array['Historico', 'Arquitectonico']
 );
 
--- Ruta 2 (Fija - Merida)
-call sp_crear_ruta_completa(
+select sp_crear_ruta_completa(
     'Merida', 'Libertador', 'Cumbre y Catedral de Merida',
     240, time '08:00', 'media', 'fija', null, null,
     '[
@@ -181,8 +205,7 @@ call sp_crear_ruta_completa(
     array['Natural', 'Religioso']
 );
 
--- Ruta 3 (Fija - Falcon)
-call sp_crear_ruta_completa(
+select sp_crear_ruta_completa(
     'Falcon', 'Miranda', 'Coro Patrimonial y Medanos',
     210, time '07:30', 'media', 'fija', null, null,
     '[
@@ -192,30 +215,27 @@ call sp_crear_ruta_completa(
     array['Historico', 'Natural']
 );
 
--- Ruta 4 (Fija - Bolivar)
-call sp_crear_ruta_completa(
+select sp_crear_ruta_completa(
     'Bolivar', 'Gran Sabana', 'Aventura en la Gran Sabana',
     300, time '07:00', 'alta', 'fija', null, null,
     '[
         {"numeroSecuencia": 1, "nombreEstadoHito": "Bolivar", "nombreMunicipioHito": "Gran Sabana", "nombreParroquia": "Santa Elena de Uairen", "nombreHito": "Salto Kama"},
-        {"numeroSecuencia": 2, "modoTransporte": "vehiculo particular", "tiempoDesdeAnterior": 25, "nombreEstadoHito": "Bolivar", "nombreMunicipioHito": "Gran Sabana", "nombreParroquia": "Santa Elena de Uairen", "nombreHito": "Salto Kama", "codigoVia": "VIA-BOL-01"}
+        {"numeroSecuencia": 2, "modoTransporte": "vehiculo particular", "tiempoDesdeAnterior": 35, "nombreEstadoHito": "Bolivar", "nombreMunicipioHito": "Gran Sabana", "nombreParroquia": "Santa Elena de Uairen", "nombreHito": "Quebrada de Jaspe", "codigoVia": "VIA-BOL-01"}
     ]'::jsonb,
     array['Natural']
 );
 
--- Ruta 5 (Fija - Nueva Esparta)
-call sp_crear_ruta_completa(
+select sp_crear_ruta_completa(
     'Nueva Esparta', 'Maneiro', 'Fortaleza de Pampatar',
     150, time '09:00', 'baja', 'fija', null, null,
     '[
         {"numeroSecuencia": 1, "nombreEstadoHito": "Nueva Esparta", "nombreMunicipioHito": "Maneiro", "nombreParroquia": "Pampatar", "nombreHito": "Castillo San Carlos de Borromeo"},
-        {"numeroSecuencia": 2, "modoTransporte": "a pie", "tiempoDesdeAnterior": 12, "nombreEstadoHito": "Nueva Esparta", "nombreMunicipioHito": "Maneiro", "nombreParroquia": "Pampatar", "nombreHito": "Castillo San Carlos de Borromeo", "codigoVia": "VIA-NUE-01"}
+        {"numeroSecuencia": 2, "modoTransporte": "a pie", "tiempoDesdeAnterior": 15, "nombreEstadoHito": "Nueva Esparta", "nombreMunicipioHito": "Maneiro", "nombreParroquia": "Pampatar", "nombreHito": "Faro de Punta Ballena", "codigoVia": "VIA-NUE-01"}
     ]'::jsonb,
     array['Historico', 'Arquitectonico']
 );
 
--- Ruta 6 (Dinamica - Visitante Maria)
-call sp_crear_ruta_completa(
+select sp_crear_ruta_completa(
     'Distrito Capital', 'Libertador', 'Ruta Personalizada de Maria',
     120, time '09:30', 'baja', 'dinamica', 'cedula', 'V-12.345.678',
     '[
@@ -226,8 +246,7 @@ call sp_crear_ruta_completa(
     array['a pie', 'transporte publico']
 );
 
--- Ruta 7 (Dinamica - Visitante Carlos)
-call sp_crear_ruta_completa(
+select sp_crear_ruta_completa(
     'Distrito Capital', 'Libertador', 'Circuito Plaza y Panteon',
     95, time '10:00', 'baja', 'dinamica', 'pasaporte', 'P-98765432',
     '[
@@ -238,7 +257,6 @@ call sp_crear_ruta_completa(
     array['a pie']
 );
 
--- Asignacion de guias a rutas fijas
 insert into "guiaRuta" values
 ('RTN-1001', 'LIC-CCS-01', 'Distrito Capital', 'Libertador', 'Caracas Colonial'),
 ('RTN-2002', 'LIC-MER-02', 'Merida', 'Libertador', 'Cumbre y Catedral de Merida'),
@@ -246,7 +264,7 @@ insert into "guiaRuta" values
 ('RTN-4004', 'LIC-BOL-04', 'Bolivar', 'Gran Sabana', 'Aventura en la Gran Sabana');
 
 
--- 4. RECORRIDOS, VISITAS A HITOS Y EVALUACIONES VERIFICADAS
+-- RECORRIDOS, VISITAS A HITOS Y EVALUACIONES VERIFICADAS
 
 insert into recorrido ("fechaRealizacion", "estadoRecorrido", "tipoDocumento", "numeroDocumento",
                        "nombreEstadoRuta", "nombreMunicipioRuta", "nombreRuta") values
@@ -268,7 +286,6 @@ insert into evaluacion (calificacion, "indiceSeguridad", "fechaEmision", opinion
                         "tipoDocumento", "numeroDocumento",
                         "nombreEstadoHito", "nombreMunicipioHito", "nombreParroquia", "nombreHito",
                         "nombreEstadoRuta", "nombreMunicipioRuta", "nombreRuta") values
--- Evaluaciones de Rutas
 (5, 5, '2026-11-11', 'Excelente recorrido historico por el centro de Caracas y guia muy preparado.', true,
  'cedula', 'V-12.345.678', null, null, null, null,
  'Distrito Capital', 'Libertador', 'Caracas Colonial'),
@@ -287,7 +304,6 @@ insert into evaluacion (calificacion, "indiceSeguridad", "fechaEmision", opinion
 (4, 4, '2026-11-23', 'Excelente contraste entre la arquitectura colonial de Coro y los medanos.', true,
  'cedula', 'V-24.889.110', null, null, null, null,
  'Falcon', 'Miranda', 'Coro Patrimonial y Medanos'),
--- Evaluaciones de Hitos
 (5, 5, '2026-11-10', 'La Casa Natal esta impecablemente conservada y los guias explican cada sala.', true,
  'cedula', 'V-12.345.678', 'Distrito Capital', 'Libertador', 'Catedral', 'Casa Natal del Libertador',
  null, null, null),
@@ -299,7 +315,7 @@ insert into evaluacion (calificacion, "indiceSeguridad", "fechaEmision", opinion
  null, null, null);
 
 
--- 5. SERVICIOS, EXPERIENCIAS PROMOCIONALES Y CREDENCIALES DIGITALES
+-- SERVICIOS, EXPERIENCIAS PROMOCIONALES Y CREDENCIALES DIGITALES
 
 insert into servicio values
 ('J-30123456-1', 'Almuerzo Mantuanos', 'Gastronomico', 18.00),
@@ -338,7 +354,6 @@ insert into "experienciaServicio" values
 ('Escapada Patrimonial en Coro', '2026-12-05', 'J-40987654-2', 'Traslado 4x4 a los Medanos'),
 ('Ruta Dulce de los Andes', '2026-12-10', 'J-50112233-3', 'Copa de Helado Artesanal Andino');
 
--- Credenciales digitales en todos los estados validos (emitido, canjeado, cancelado, vencido)
 insert into credencial values
 ('RV-8F3K-2Q9X', '2026-12-05', time '10:00', 10.00, 2, 'emitido', time '09:00', time '16:00', null,
  'cedula', 'V-12.345.678',
@@ -351,11 +366,13 @@ insert into credencial values
 ('RV-4M9P-7W1Z', '2026-11-15', time '12:30', 36.00, 2, 'canjeado', time '11:00', time '15:00', '2026-11-15 12:35:00',
  'cedula', 'V-12.345.678',
  null, null, null, null,
- 'J-30123456-1', 'Almuerzo Mantuanos', 'usr_com_01'),
+ 'J-30123456-1', 'Almuerzo Mantuanos',
+ (select "idUsuario" from comercio where rif = 'J-30123456-1')),
 ('RV-7C4B-1N6V', '2026-11-18', time '10:30', 25.00, 1, 'canjeado', time '09:00', time '14:00', '2026-11-18 10:42:00',
  'pasaporte', 'P-98765432',
  'Merida', 'Libertador', 'Milla', 'Teleferico Mukumbari',
- null, null, 'usr_guia_02'),
+ null, null,
+ (select "idUsuario" from guia where rtn = 'RTN-2002' and "codigoLicencia" = 'LIC-MER-02')),
 ('RV-2D5R-8J3K', '2026-11-24', time '11:00', 22.00, 1, 'cancelado', time '09:00', time '13:00', null,
  'cedula', 'V-24.889.110',
  null, null, null, null,
