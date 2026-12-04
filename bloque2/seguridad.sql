@@ -1,6 +1,4 @@
 -- DCL: Roles, Cuentas y Privilegios por Actor
--- AUTOR: Veronica Betancourt
-
 -- LIMPIEZA SEGURA DE ROLES Y CUENTAS DE APLICACION
 do $$
 declare
