@@ -1,5 +1,6 @@
--- DCL: Roles, Cuentas y Privilegios por Actor
--- LIMPIEZA SEGURA DE ROLES Y CUENTAS DE APLICACION
+-- ARCHIVO: seguridadLogica.sql (DCL: Roles, Cuentas y Privilegios por Actor)
+
+-- 1. LIMPIEZA SEGURA DE ROLES Y CUENTAS DE APLICACION
 do $$
 declare
     v_rol text;
@@ -12,7 +13,7 @@ declare
 begin
     foreach v_rol in array v_roles loop
         if exists (select 1 from pg_roles where rolname = v_rol) then
-            execute format('reassign owned by %I to current_user', v_rol);
+            execute format('grant %I to current_user', v_rol);
             execute format('drop owned by %I', v_rol);
             execute format('drop role %I', v_rol);
         end if;
@@ -20,7 +21,7 @@ begin
 end
 $$;
 
--- CREACION DE ROLES POR ACTOR DE NEGOCIO
+-- 2. CREACION DE ROLES POR ACTOR DE NEGOCIO
 create role rol_visitante nologin;
 create role rol_guia nologin;
 create role rol_comercio nologin;
@@ -30,7 +31,7 @@ create role rol_administrador nologin;
 grant usage on schema public to rol_visitante, rol_guia, rol_comercio, rol_institucion, rol_administrador;
 grant usage, select on all sequences in schema public to rol_visitante, rol_guia, rol_comercio, rol_institucion, rol_administrador;
 
--- PRIVILEGIOS SOBRE OBJETOS: ROL_VISITANTE
+-- 3. PRIVILEGIOS SOBRE OBJETOS: ROL_VISITANTE
 grant select on table estado, municipio, parroquia, categoria, hito, "horarioHito", "hitoCategoria", "actividadCultural", "puntoAnclaje", via, "paradaTransporte" to rol_visitante;
 grant select on table guia, "especialidadGuia", "idiomaGuia", "guiaRuta", "rutaFija", comercio, "horarioComercio", servicio, experiencia, "experienciaHito", "experienciaServicio" to rol_visitante;
 grant select, insert, update on table usuario, visitante to rol_visitante;
@@ -59,7 +60,7 @@ grant execute on function sp_adquirir_credencial(varchar, date, time, numeric, i
 grant execute on function fn_consultar_credencial(varchar) to rol_visitante;
 grant execute on function sp_cancelar_credencial(varchar) to rol_visitante;
 
--- PRIVILEGIOS SOBRE OBJETOS: ROL_GUIA
+-- 4. PRIVILEGIOS SOBRE OBJETOS: ROL_GUIA
 grant select on table estado, municipio, parroquia, categoria, hito, "horarioHito", "hitoCategoria", via, "paradaTransporte" to rol_guia;
 grant select on table recorrido, evaluacion, experiencia, "experienciaHito", "experienciaServicio", credencial to rol_guia;
 grant update ("estadoPase", "idUsuarioValida", "fechaHoraCanje") on table credencial to rol_guia;
@@ -82,7 +83,7 @@ grant execute on function fn_consultar_guias_ruta(varchar, varchar, varchar) to 
 grant execute on function fn_consultar_evaluaciones(varchar, varchar, varchar, varchar, varchar) to rol_guia;
 grant execute on function fn_consultar_experiencias_vigentes(varchar, varchar, varchar) to rol_guia;
 
--- PRIVILEGIOS SOBRE OBJETOS: ROL_COMERCIO
+-- 5. PRIVILEGIOS SOBRE OBJETOS: ROL_COMERCIO
 grant select on table estado, municipio, parroquia, categoria, hito, ruta, "rutaFija", etapa, guia, "guiaRuta", evaluacion, credencial to rol_comercio;
 grant update ("estadoPase", "idUsuarioValida", "fechaHoraCanje") on table credencial to rol_comercio;
 grant select, insert, update on table usuario, comercio to rol_comercio;
@@ -105,7 +106,7 @@ grant execute on function fn_buscar_rutas(varchar, varchar, varchar, varchar, va
 grant execute on function fn_consultar_ruta_detalle(varchar, varchar, varchar) to rol_comercio;
 grant execute on function fn_itinerario_ruta(varchar, varchar, varchar) to rol_comercio;
 
--- PRIVILEGIOS SOBRE OBJETOS: ROL_INSTITUCION
+-- 6. PRIVILEGIOS SOBRE OBJETOS: ROL_INSTITUCION
 grant select on table estado, municipio, parroquia, categoria, ruta, "rutaFija", "rutaDinamica", etapa, recorrido, evaluacion, guia to rol_institucion;
 grant select, insert, update, delete on table hito, "horarioHito", "hitoCategoria" to rol_institucion;
 grant select, insert, update on table via, "paradaTransporte" to rol_institucion;
@@ -119,7 +120,7 @@ grant execute on function fn_consultar_guias_ruta(varchar, varchar, varchar) to 
 grant execute on function fn_consultar_evaluaciones(varchar, varchar, varchar, varchar, varchar) to rol_institucion;
 grant execute on function fn_ranking_rutas(varchar, varchar, integer) to rol_institucion;
 
--- PRIVILEGIOS SOBRE OBJETOS: ROL_ADMINISTRADOR
+-- 7. PRIVILEGIOS SOBRE OBJETOS: ROL_ADMINISTRADOR
 grant select, insert, update, delete on table usuario, visitante, "nombreVisitante", "apellidoVisitante", "accesibilidadVisitante", comercio, "horarioComercio", guia, "especialidadGuia", "idiomaGuia", institucion, competencia, administrador, "nombreAdministrador", "apellidoAdministrador" to rol_administrador;
 grant select, insert, update, delete on table estado, municipio, parroquia, categoria, hito, "horarioHito", "hitoCategoria", "actividadCultural", "puntoAnclaje", via, "paradaTransporte" to rol_administrador;
 grant select, insert, update, delete on table ruta, "rutaFija", "categoriaTematica", "guiaRuta", etapa to rol_administrador;
@@ -142,7 +143,7 @@ grant execute on function fn_consultar_ruta_detalle(varchar, varchar, varchar) t
 grant execute on function fn_itinerario_ruta(varchar, varchar, varchar) to rol_administrador;
 grant execute on function fn_ranking_rutas(varchar, varchar, integer) to rol_administrador;
 
--- CREACION DE CUENTAS DE CONEXION POR ROL
+-- 8. CREACION DE CUENTAS DE CONEXION POR ROL
 create role usr_visitante_app with login password 'RutasVis2026#';
 create role usr_guia_app with login password 'RutasGuia2026#';
 create role usr_comercio_app with login password 'RutasCom2026#';
@@ -155,7 +156,7 @@ grant rol_comercio to usr_comercio_app;
 grant rol_institucion to usr_institucion_app;
 grant rol_administrador to usr_admin_app;
 
--- PERMISOS PARA LA API WEB DE SUPABASE (ANON / AUTHENTICATED)
+-- 9. PERMISOS PARA LA API WEB DE SUPABASE (ANON / AUTHENTICATED)
 grant usage on schema public to anon, authenticated;
 grant select, insert, update, delete on all tables in schema public to anon, authenticated;
 grant usage, select on all sequences in schema public to anon, authenticated;
