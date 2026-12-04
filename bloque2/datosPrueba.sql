@@ -1,14 +1,11 @@
--- Carga de datos de prueba ampliados y compatibles con Usuarios y Bloque 1
-
+-- Carga de datos de prueba realistas)
 begin;
 
 truncate table credencial, "experienciaServicio", "experienciaHito", experiencia, servicio,
                evaluacion, "visitaHito", recorrido, etapa, "guiaRuta", "categoriaTematica",
                "preferenciaTransporte", "rutaDinamica", "rutaFija", ruta restart identity cascade;
 
-
 -- DATOS DE APOYO TERRITORIAL, HITOS Y VIAS
-
 insert into estado values
 ('Distrito Capital'),
 ('Merida'),
@@ -71,7 +68,6 @@ begin
         from hito
         on conflict do nothing;
     end if;
-
     if to_regclass('public."horarioHito"') is not null then
         insert into "horarioHito" ("nombreEstado", "nombreMunicipio", "nombreParroquia", "nombreHito", dia, "horaApertura", "horaCierre")
         select "nombreEstado", "nombreMunicipio", "nombreParroquia", "nombreHito", 'lunes', time '08:00', time '17:00'
@@ -95,9 +91,7 @@ insert into "paradaTransporte" values
 ('PAR-MER-01', 'Terminal Trolebus Merida Centro', 'trolebus', 15.00, 'rampaAcceso', 'activa', 8, 120, 8.596500, -71.146000, 1625, 0)
 on conflict ("codigoOficial") do nothing;
 
-
 -- VISITANTES, GUIAS Y COMERCIOS
-
 do $$
 declare
     v_uid integer;
@@ -177,9 +171,7 @@ begin
     end if;
 end $$;
 
-
 -- RUTAS (FIJAS Y DINAMICAS) Y ETAPAS
-
 select sp_crear_ruta_completa(
     'Distrito Capital', 'Libertador', 'Caracas Colonial',
     180, time '08:30', 'baja', 'fija', null, null,
@@ -263,9 +255,7 @@ insert into "guiaRuta" values
 ('RTN-3003', 'LIC-FAL-03', 'Falcon', 'Miranda', 'Coro Patrimonial y Medanos'),
 ('RTN-4004', 'LIC-BOL-04', 'Bolivar', 'Gran Sabana', 'Aventura en la Gran Sabana');
 
-
 -- RECORRIDOS, VISITAS A HITOS Y EVALUACIONES VERIFICADAS
-
 insert into recorrido ("fechaRealizacion", "estadoRecorrido", "tipoDocumento", "numeroDocumento",
                        "nombreEstadoRuta", "nombreMunicipioRuta", "nombreRuta") values
 ('2026-11-10', 'completado', 'cedula', 'V-12.345.678', 'Distrito Capital', 'Libertador', 'Caracas Colonial'),
@@ -314,9 +304,7 @@ insert into evaluacion (calificacion, "indiceSeguridad", "fechaEmision", opinion
  'pasaporte', 'US-44556677', 'Nueva Esparta', 'Maneiro', 'Pampatar', 'Castillo San Carlos de Borromeo',
  null, null, null);
 
-
--- SERVICIOS, EXPERIENCIAS PROMOCIONALES Y CREDENCIALES DIGITALES
-
+-- SERVICIOS, EXPERIENCIAS PROMOCIONALES VIGENTES Y CREDENCIALES DIGITALES
 insert into servicio values
 ('J-30123456-1', 'Almuerzo Mantuanos', 'Gastronomico', 18.00),
 ('J-30123456-1', 'Degustacion de Cafe Venezolano', 'Gastronomico', 8.50),
@@ -326,43 +314,50 @@ insert into servicio values
 ('J-50112233-3', 'Desayuno Criollo Merideno', 'Gastronomico', 12.00);
 
 insert into experiencia values
-('Caracas Historica y Gastronomica', '2026-12-01',
+('Caracas Historica y Gastronomica', '2026-11-20',
  'Recorrido guiado por el casco historico con almuerzo tradicional incluido.',
- 40.00, 15, 20.00, '2027-01-31', 'CCS20',
+ 40.00, 15, 20.00, '2027-02-28', 'CCS20',
  'J-30123456-1', 'RTN-1001', 'LIC-CCS-01',
  'Distrito Capital', 'Libertador', 'Caracas Colonial'),
-('Escapada Patrimonial en Coro', '2026-12-05',
+('Escapada Patrimonial en Coro', '2026-11-22',
  'Visita guiada al casco historico, paseo en 4x4 por los medanos y alojamiento.',
  85.00, 12, 15.00, '2027-02-28', 'CORO15',
  'J-40987654-2', 'RTN-3003', 'LIC-FAL-03',
  'Falcon', 'Miranda', 'Coro Patrimonial y Medanos'),
-('Ruta Dulce de los Andes', '2026-12-10',
+('Ruta Dulce de los Andes', '2026-11-25',
  'Caminata cultural por el centro de Merida con degustacion de helados artesanales.',
- 32.00, 20, 10.00, '2027-01-20', 'MERIDA10',
+ 32.00, 20, 10.00, '2027-02-28', 'MERIDA10',
  'J-50112233-3', 'RTN-2002', 'LIC-MER-02',
  'Merida', 'Libertador', 'Cumbre y Catedral de Merida');
 
 insert into "experienciaHito" values
-('Caracas Historica y Gastronomica', '2026-12-01', 'Distrito Capital', 'Libertador', 'Catedral', 'Casa Natal del Libertador'),
-('Caracas Historica y Gastronomica', '2026-12-01', 'Distrito Capital', 'Libertador', 'Altagracia', 'Panteon Nacional'),
-('Escapada Patrimonial en Coro', '2026-12-05', 'Falcon', 'Miranda', 'Santa Ana', 'Medanos de Coro'),
-('Ruta Dulce de los Andes', '2026-12-10', 'Merida', 'Libertador', 'Milla', 'Teleferico Mukumbari');
+('Caracas Historica y Gastronomica', '2026-11-20', 'Distrito Capital', 'Libertador', 'Catedral', 'Casa Natal del Libertador'),
+('Caracas Historica y Gastronomica', '2026-11-20', 'Distrito Capital', 'Libertador', 'Altagracia', 'Panteon Nacional'),
+('Escapada Patrimonial en Coro', '2026-11-22', 'Falcon', 'Miranda', 'Santa Ana', 'Medanos de Coro'),
+('Ruta Dulce de los Andes', '2026-11-25', 'Merida', 'Libertador', 'Milla', 'Teleferico Mukumbari');
 
 insert into "experienciaServicio" values
-('Caracas Historica y Gastronomica', '2026-12-01', 'J-30123456-1', 'Almuerzo Mantuanos'),
-('Caracas Historica y Gastronomica', '2026-12-01', 'J-30123456-1', 'Degustacion de Cafe Venezolano'),
-('Escapada Patrimonial en Coro', '2026-12-05', 'J-40987654-2', 'Traslado 4x4 a los Medanos'),
-('Ruta Dulce de los Andes', '2026-12-10', 'J-50112233-3', 'Copa de Helado Artesanal Andino');
+('Caracas Historica y Gastronomica', '2026-11-20', 'J-30123456-1', 'Almuerzo Mantuanos'),
+('Caracas Historica y Gastronomica', '2026-11-20', 'J-30123456-1', 'Degustacion de Cafe Venezolano'),
+('Escapada Patrimonial en Coro', '2026-11-22', 'J-40987654-2', 'Traslado 4x4 a los Medanos'),
+('Ruta Dulce de los Andes', '2026-11-25', 'J-50112233-3', 'Copa de Helado Artesanal Andino');
 
 insert into credencial values
-('RV-8F3K-2Q9X', '2026-12-05', time '10:00', 10.00, 2, 'emitido', time '09:00', time '16:00', null,
+-- Credencial emitida para HOY con horario amplio para probar canje en vivo
+('RV-HOY1-9A2B', (current_timestamp at time zone 'America/Caracas')::date, time '10:00', 18.00, 2, 'emitido', time '00:00', time '23:59', null,
+ 'cedula', 'V-12.345.678',
+ null, null, null, null,
+ 'J-30123456-1', 'Almuerzo Mantuanos', null),
+-- Credenciales emitidas programadas
+('RV-8F3K-2Q9X', '2026-12-15', time '10:00', 10.00, 2, 'emitido', time '09:00', time '16:00', null,
  'cedula', 'V-12.345.678',
  'Distrito Capital', 'Libertador', 'Catedral', 'Casa Natal del Libertador',
  null, null, null),
-('RV-9T2L-5H8M', '2026-12-06', time '13:00', 17.00, 2, 'emitido', time '12:00', time '17:00', null,
+('RV-9T2L-5H8M', '2026-12-16', time '13:00', 17.00, 2, 'emitido', time '12:00', time '17:00', null,
  'pasaporte', 'P-98765432',
  null, null, null, null,
  'J-30123456-1', 'Degustacion de Cafe Venezolano', null),
+-- Credenciales ya canjeadas, cancelada y vencida
 ('RV-4M9P-7W1Z', '2026-11-15', time '12:30', 36.00, 2, 'canjeado', time '11:00', time '15:00', '2026-11-15 12:35:00',
  'cedula', 'V-12.345.678',
  null, null, null, null,
