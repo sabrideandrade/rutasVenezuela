@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Banco de Pruebas Backend — Bloque 2 (Rutas Venezuela)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      min-height: 100vh;
+    }
+    @media (max-width: 1024px) {
+      body { grid-template-columns: 1fr; }
+    }
+    .panel-izquierdo {
+      padding: 24px;
+      overflow-y: auto;
+      max-height: 100vh;
+    }
+    .panel-derecho {
+      background: #020617;
+      border-left: 1px solid var(--border);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      max-height: 100vh;
+      position: sticky;
+      top: 0;
+    }
+    h1 { font-size: 1.35rem; margin: 0 0 6px; color: #fff; }
+    .subtitulo { color: var(--muted); font-size: 0.9rem; margin-bottom: 20px; }
+    .modulo {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .modulo-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    .modulo-title { font-weight: 600; font-size: 1rem; color: #e2e8f0; }
+    .badge {
+      font-size: 0.75rem;
+      background: #0f172a;
+      color: #38bdf8;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid #1e3a8a;
+    }
+    .fila-inputs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    input, select {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      flex: 1;
+      min-width: 130px;
+    }
+    .botones {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    button {
+      border: none;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: white;
+      transition: opacity 0.15s;
+    }
+    button:hover { opacity: 0.9; }
+    .btn-read { background: var(--primary); }
+    .btn-write { background: var(--success); color: #022c22; }
+    .btn-warn { background: var(--warning); color: #1c1917; }
+    .btn-del { background: var(--danger); }
+    .btn-neutral { background: #475569; }
+
+    /* Consola derecha */
+    .consola-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .estado-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: #1e293b;
+      color: var(--muted);
+    }
+    .estado-ok { background: #064e3b; color: #6ee7b7; }
+    .estado-err { background: #7f1d1d; color: #fca5a5; }
+    pre {
+      flex: 1;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      overflow: auto;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 0.83rem;
+      color: #e2e8f0;
+      margin: 0;
+      white-space: pre-wrap;
+    }
+    .leyenda {
+      display: flex;
+      gap: 12px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+    .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; }
+  </style>
+</head>
+<body>
+
+  <!-- PANEL IZQUIERDO: BOTONES DE PRUEBA POR ARCHIVO JS -->
+  <div class="panel-izquierdo">
+    <h1>Banco de Pruebas Backend — Bloque 2</h1>
+    <div class="subtitulo">
+      Prueba cada archivo <code>.js</code> contra Supabase. Los botones verdes/rojos usan datos <code>[TEST]</code> para no alterar tus registros reales.
+    </div>
+
+    <div class="leyenda">
+      <span><i class="dot" style="background:var(--primary)"></i>Lectura (No modifica BD)</span>
+      <span><i class="dot" style="background:var(--success)"></i>Crear / Actualizar [TEST]</span>
+      <span><i class="dot" style="background:var(--danger)"></i>Limpiar [TEST]</span>
+    </div>
+
+    <!-- 0. UTILIDAD: VER CLAVES REALES CARGADAS EN SUPABASE -->
+    <div class="modulo">
+      <div class="modulo-header">
+        <span class="modulo-title">0. Inspeccionar IDs reales cargados en Supabase</span>
+        <span class="badge">datosPrueba.sql</span>
+      </div>
+      <div class="botones">
+        <button class="btn-neutral" onclick="verTabla('ruta')">Ver Rutas</button>
+        <button class="btn-neutral" onclick="verTabla('guia')">Ver Guías (RTN/Lic)</button>
+        <button class="btn-neutral" onclick="verTabla('comercio')">Ver Comercios (RIF)</button>
+        <button class="btn-neutral" onclick="verTabla('visitante')">Ver Visitantes</button>
+        <button class="btn-neutral" onclick="verTabla('credencial')">Ver Credenciales</button>
+      </div>
+    </div>
+
+    <!-- 1. BUSQUEDA DE RUTAS -->
+    <div class="modulo">
+      <div class="modulo-header">
+        <span class="modulo-title">1. Búsqueda de Rutas</span>
+        <span class="badge">busquedaRutas.js → fn_buscar_rutas</span>
+      </div>
+      <div class="fila-inputs">
+        <input id="busq-texto" placeholder="Texto (ej. Caracas)" />
+        <input id="busq-estado" placeholder="Estado (ej. Distrito Capital)" />
+        <select id="busq-tipo">
+          <option value="">Tipo: Todos</option>
+          <option value="fija">Fija</option>
+          <option value="dinamica">Dinámica</option>
+        </select>
+      </div>
+      <div class="botones">
+        <button class="btn-read" onclick="probarBuscarRutas()">Probar fn_buscar_rutas</button>
+      </div>
+    </div>
+
+    <!-- 2. RUTAS E ITINERARIOS -->
+    <div class="modulo">
+      <div class="modulo-header">
+        <span class="modulo-title">2. Rutas, Itinerarios y Recorridos</span>
+        <span class="badge">rutas.js</span>
+      </div>
+      <div class="fila-inputs">
+        <input id="ruta-estado" value="Distrito Capital" placeholder="Estado" />
+        <input id="ruta-muni" value="Libertador" placeholder="Municipio" />
+        <input id="ruta-nombre" value="Caracas Colonial" placeholder="Nombre ruta" />
+      </div>
+      <div class="botones">
+        <button class="btn-read" onclick="probarDetalleRuta()">1. Ver Ficha (fn_consultar_ruta_detalle)</button>
+        <button class="btn-read" onclick="probarItinerarioRuta()">2. Ver Itinerario (fn_itinerario_ruta)</button>
+        <button class="btn-write" onclick="probarCrearRutaTest()">3. Crear Ruta [TEST]</button>
+        <button class="btn-warn" onclick="probarActualizarRutaTest()">4. Actualizar Ruta [TEST]</button>
+        <button class="btn-del" onclick="probarEliminarRutaTest()">5. Borrar Ruta [TEST]</button>
+      </div>
+    </div>
+
+    <!-- 3. GUIAS -->
+    <div class="modulo">
+      <div class="modulo-header">
+        <span class="modulo-title">3. Guías Turísticos</span>
+        <span class="badge">guias.js</span>
+      </div>
+      <div class="fila-inputs">
+        <input id="guia-rtn" value="RTN-1001" placeholder="RTN del guía" />
+        <input id="guia-lic" value="LIC-001" placeholder="Código licencia" />
+      </div>
+      <div class="botones">
+        <button class="btn-read" onclick="probarGuiasRuta()">Consultar Guías de la Ruta</button>
+        <button class="btn-write" onclick="probarAsignarGuia()">Asignar Guía a Ruta</button>
+        <button class="btn-del" onclick="probarDesvincularGuia()">Desvincular Guía de Ruta</button>
+      </div>
+    </div>
+
+    <!-- 4. EVALUACIONES -->
+    <div class="modulo">
+      <div class="modulo-header">
+        <span class="modulo-title">4. Evaluaciones y Reseñas Verificadas</span>
+        <span class="badge">evaluaciones.js</span>
+      </div>
+      <div class="botones">
+        <button class="btn-read" onclick="probarConsultarEvaluaciones()">Consultar Evaluaciones de Ruta</button>
+        <button class="btn-warn" onclick="probarEvaluacionSinRecorrido()">Probar Trigger [RR-37] (Debe bloquear)</button>
+      </div>
+    </div>
+
+    <!-- 5. SERVICIOS -->
+    <div class="modulo">
+      <div class="modulo-header">
+        <span class="modulo-title">5. Servicios Comerciales</span>
+        <span class="badge">servicios.js</span>
+      </div>
+      <div class="fila-inputs">
+        <input id="serv-rif" value="J-50112233-3" placeholder="RIF Comercio existente" />
+      </div>
+      <div class="botones">
+        <button class="btn-read" onclick="probarConsultarServicios()">Consultar Servicios en Ruta</button>
+        <button class="btn-write" onclick="probarCrearServicioTest()">Crear Servicio [TEST]</button>
+        <button class="btn-warn" onclick="probarActualizarServicioTest()">Actualizar Precio [TEST]</button>
+        <button class="btn-del" onclick="probarEliminarServicioTest()">Borrar Servicio [TEST]</button>
+      </div>
+    </div>
+
+    <!-- 6. EXPERIENCIAS -->
+    <div class="modulo">
+      <div class="modulo-header">
+        <span class="modulo-title">6. Experiencias Promocionales</span>
+        <span class="badge">experiencias.js</span>
+      </div>
+      <div class="botones">
+        <button class="btn-read" onclick="probarConsultarExperiencias()">Consultar Experiencias Vigentes</button>
+        <button class="btn-write" onclick="probarCrearExperienciaTest()">Crear Experiencia [TEST]</button>
+        <button class="btn-del" onclick="probarEliminarExperienciaTest()">Borrar Experiencia [TEST]</button>
+      </div>
+    </div>
+
+    <!-- 7. CREDENCIALES -->
+    <div class="modulo">
+      <div class="modulo-header">
+        <span class="modulo-title">7. Credenciales Digitales</span>
+        <span class="badge">credenciales.js</span>
+      </div>
+      <div class="fila-inputs">
+        <input id="cred-codigo" value="RV-HOY1-9A2B" placeholder="Código verificación" />
+      </div>
+      <div class="botones">
+        <button class="btn-read" onclick="probarConsultarCredencial()">Consultar Credencial</button>
+        <button class="btn-warn" onclick="probarCanjearCredencial()">Simular Canje (sp_canjear_credencial)</button>
+      </div>
+    </div>
+
+    <!-- 8. REPORTES (REP04) -->
+    <div class="modulo">
+      <div class="modulo-header">
+        <span class="modulo-title">8. Reporte Ranking Calidad y Seguridad (REP04)</span>
+        <span class="badge">reportes.js → fn_ranking_rutas</span>
+      </div>
+      <div class="fila-inputs">
+        <input id="rep-estado" placeholder="Estado (opcional)" />
+        <input id="rep-cat" placeholder="Categoría (opcional)" />
+        <input id="rep-min" type="number" value="1" placeholder="Mín. evaluaciones" />
+      </div>
+      <div class="botones">
+        <button class="btn-read" onclick="probarRanking()">Ejecutar Reporte REP04</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL DERECHO: CONSOLA DE RESPUESTA EN VIVO -->
+  <div class="panel-derecho">
+    <div class="consola-header">
+      <div>
+        <strong>Respuesta de Supabase</strong>
+        <div id="funcion-actual" style="font-size:0.8rem; color:var(--muted);">Esperando prueba...</div>
+      </div>
+      <span id="estado-pill" class="estado-pill">LISTO</span>
+    </div>
+    <pre id="salida-json">{
+  "mensaje": "Haz clic en cualquier botón de la izquierda para probar tu backend en vivo."
+}</pre>
+  </div>
+
+  <script type="module">
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+    const supabaseUrl = 'https://txigoyvewycbtghmidjj.supabase.co';
+    const supabaseKey = 'sb_publishable_14vFyoFN9DHmM05uzNBPrA_3cck9HtT';
+    const supabase = createClient(supabaseUrl, supabaseKey);
+
+    const salidaEl = document.getElementById('salida-json');
+    const estadoEl = document.getElementById('estado-pill');
+    const funcionEl = document.getElementById('funcion-actual');
+
+    function mostrar(nombreFuncion, resultado, ms) {
+      funcionEl.textContent = `Función: ${nombreFuncion} (${ms} ms)`;
+      if (resultado.ok) {
+        estadoEl.textContent = 'OK ✔';
+        estadoEl.className = 'estado-pill estado-ok';
+      } else {
+        estadoEl.textContent = 'ERROR / BLOQUEADO ✖';
+        estadoEl.className = 'estado-pill estado-err';
+      }
+      salidaEl.textContent = JSON.stringify(resultado, null, 2);
+    }
+
+    async function ejecutarRpc(nombreRpc, params = {}) {
+      const inicio = performance.now();
+      const { data, error } = await supabase.rpc(nombreRpc, params);
+      const ms = Math.round(performance.now() - inicio);
+      if (error) {
+        mostrar(nombreRpc, { ok: false, mensaje: error.message, detalle: error.details || null }, ms);
+      } else {
+        mostrar(nombreRpc, { ok: true, datos: data }, ms);
+      }
+    }
+
+    // 0. Ver tablas reales
+    window.verTabla = async (tabla) => {
+      const inicio = performance.now();
+      const { data, error } = await supabase.from(tabla).select('*').limit(10);
+      const ms = Math.round(performance.now() - inicio);
+      if (error) mostrar(`SELECT * FROM ${tabla}`, { ok: false, mensaje: error.message }, ms);
+      else mostrar(`SELECT * FROM ${tabla}`, { ok: true, total: data.length, datos: data }, ms);
+    };
+
+    // 1. Busqueda
+    window.probarBuscarRutas = () => ejecutarRpc('fn_buscar_rutas', {
+      p_texto: document.getElementById('busq-texto').value || null,
+      p_estado: document.getElementById('busq-estado').value || null,
+      p_municipio: null,
+      p_categoria: null,
+      p_dificultad: null,
+      p_tipo_ruta: document.getElementById('busq-tipo').value || null,
+      p_ordenar_por: 'nombreRuta',
+      p_direccion: 'asc',
+      p_pagina: 1,
+      p_tamano: 10
+    });
+
+    // 2. Rutas
+    window.probarDetalleRuta = () => ejecutarRpc('fn_consultar_ruta_detalle', {
+      p_estado: document.getElementById('ruta-estado').value,
+      p_municipio: document.getElementById('ruta-muni').value,
+      p_nombre_ruta: document.getElementById('ruta-nombre').value
+    });
+
+    window.probarItinerarioRuta = () => ejecutarRpc('fn_itinerario_ruta', {
+      p_estado: document.getElementById('ruta-estado').value,
+      p_municipio: document.getElementById('ruta-muni').value,
+      p_nombre_ruta: document.getElementById('ruta-nombre').value
+    });
+
+    window.probarCrearRutaTest = () => ejecutarRpc('sp_crear_ruta_completa', {
+      p_estado: 'Distrito Capital',
+      p_municipio: 'Libertador',
+      p_nombre_ruta: 'Ruta Prueba Web [TEST]',
+      p_duracion: 90,
+      p_horario_inicio: '09:00:00',
+      p_nivel_dificultad: 'baja',
+      p_tipo_ruta: 'fija',
+      p_tipo_doc: null,
+      p_num_doc: null,
+      p_etapas: [
+        {
+          numeroSecuencia: 1,
+          nombreEstadoHito: 'Distrito Capital',
+          nombreMunicipioHito: 'Libertador',
+          nombreParroquia: 'Catedral',
+          nombreHito: 'Plaza Bolivar de Caracas'
+        },
+        {
+          numeroSecuencia: 2,
+          modoTransporte: 'a pie',
+          tiempoDesdeAnterior: 10,
+          nombreEstadoHito: 'Distrito Capital',
+          nombreMunicipioHito: 'Libertador',
+          nombreParroquia: 'Catedral',
+          nombreHito: 'Casa Natal del Libertador',
+          codigoVia: 'VIA-CCS-01'
+        }
+      ],
+      p_categorias: ['Historico'],
+      p_preferencias: []
+    });
+
+    window.probarActualizarRutaTest = () => ejecutarRpc('sp_actualizar_ruta', {
+      p_estado: 'Distrito Capital',
+      p_municipio: 'Libertador',
+      p_nombre_ruta: 'Ruta Prueba Web [TEST]',
+      p_duracion: 120,
+      p_horario_inicio: '10:00:00',
+      p_nivel_dificultad: 'media'
+    });
+
+    window.probarEliminarRutaTest = () => ejecutarRpc('sp_eliminar_ruta', {
+      p_estado: 'Distrito Capital',
+      p_municipio: 'Libertador',
+      p_nombre_ruta: 'Ruta Prueba Web [TEST]'
+    });
+
+    // 3. Guias
+    window.probarGuiasRuta = () => ejecutarRpc('fn_consultar_guias_ruta', {
+      p_estado_ruta: document.getElementById('ruta-estado').value,
+      p_municipio_ruta: document.getElementById('ruta-muni').value,
+      p_nombre_ruta: document.getElementById('ruta-nombre').value
+    });
+
+    window.probarAsignarGuia = () => ejecutarRpc('sp_asignar_guia_ruta', {
+      p_rtn: document.getElementById('guia-rtn').value,
+      p_codigo_licencia: document.getElementById('guia-lic').value,
+      p_estado_ruta: document.getElementById('ruta-estado').value,
+      p_municipio_ruta: document.getElementById('ruta-muni').value,
+      p_nombre_ruta: document.getElementById('ruta-nombre').value
+    });
+
+    window.probarDesvincularGuia = () => ejecutarRpc('sp_desvincular_guia_ruta', {
+      p_rtn: document.getElementById('guia-rtn').value,
+      p_codigo_licencia: document.getElementById('guia-lic').value,
+      p_estado_ruta: document.getElementById('ruta-estado').value,
+      p_municipio_ruta: document.getElementById('ruta-muni').value,
+      p_nombre_ruta: document.getElementById('ruta-nombre').value
+    });
+
+    // 4. Evaluaciones
+    window.probarConsultarEvaluaciones = () => ejecutarRpc('fn_consultar_evaluaciones', {
+      p_tipo_objetivo: 'ruta',
+      p_estado: document.getElementById('ruta-estado').value,
+      p_municipio: document.getElementById('ruta-muni').value,
+      p_nombre_obj: document.getElementById('ruta-nombre').value,
+      p_parroquia: null
+    });
+
+    window.probarEvaluacionSinRecorrido = () => ejecutarRpc('sp_registrar_evaluacion_ruta', {
+      p_tipo_doc: 'cedula',
+      p_num_doc: 'V-00000000',
+      p_estado_ruta: 'Distrito Capital',
+      p_municipio_ruta: 'Libertador',
+      p_nombre_ruta: 'Caracas Colonial',
+      p_calificacion: 5,
+      p_indice_seguridad: 5,
+      p_opinion: 'Intento de resena sin recorrido completado'
+    });
+
+    // 5. Servicios
+    window.probarConsultarServicios = () => ejecutarRpc('fn_consultar_servicios_ruta', {
+      p_estado_ruta: document.getElementById('ruta-estado').value,
+      p_municipio_ruta: document.getElementById('ruta-muni').value,
+      p_nombre_ruta: document.getElementById('ruta-nombre').value,
+      p_tipologia: null
+    });
+
+    window.probarCrearServicioTest = () => ejecutarRpc('sp_crear_servicio', {
+      p_rif: document.getElementById('serv-rif').value,
+      p_nombre_servicio: 'Degustacion [TEST]',
+      p_tipologia: 'Gastronomico',
+      p_precio: 15.00
+    });
+
+    window.probarActualizarServicioTest = () => ejecutarRpc('sp_actualizar_servicio', {
+      p_rif: document.getElementById('serv-rif').value,
+      p_nombre_servicio: 'Degustacion [TEST]',
+      p_tipologia: 'Gastronomico',
+      p_precio: 22.50
+    });
+
+    window.probarEliminarServicioTest = () => ejecutarRpc('sp_eliminar_servicio', {
+      p_rif: document.getElementById('serv-rif').value,
+      p_nombre_servicio: 'Degustacion [TEST]'
+    });
+
+    // 6. Experiencias
+    window.probarConsultarExperiencias = () => ejecutarRpc('fn_consultar_experiencias_vigentes', {
+      p_estado_ruta: null,
+      p_municipio_ruta: null,
+      p_nombre_ruta: null
+    });
+
+    window.probarCrearExperienciaTest = () => ejecutarRpc('sp_crear_experiencia', {
+      p_titulo: 'Combo Turistico [TEST]',
+      p_fecha_activacion: '2026-12-01',
+      p_descripcion: 'Experiencia temporal de prueba del backend',
+      p_precio_total: 45.00,
+      p_cupo_maximo: 10,
+      p_porcentaje_descuento: 15,
+      p_fecha_vencimiento: '2026-12-31',
+      p_codigo_promocional: 'TEST15',
+      p_rif: document.getElementById('serv-rif').value,
+      p_rtn: document.getElementById('guia-rtn').value,
+      p_codigo_licencia: document.getElementById('guia-lic').value,
+      p_estado_ruta: 'Distrito Capital',
+      p_municipio_ruta: 'Libertador',
+      p_nombre_ruta: 'Caracas Colonial',
+      p_hitos: [],
+      p_servicios: []
+    });
+
+    window.probarEliminarExperienciaTest = () => ejecutarRpc('sp_eliminar_experiencia', {
+      p_titulo: 'Combo Turistico [TEST]',
+      p_fecha_activacion: '2026-12-01'
+    });
+
+    // 7. Credenciales
+    window.probarConsultarCredencial = () => ejecutarRpc('fn_consultar_credencial', {
+      p_codigo: document.getElementById('cred-codigo').value
+    });
+
+    window.probarCanjearCredencial = () => ejecutarRpc('sp_canjear_credencial', {
+      p_codigo: document.getElementById('cred-codigo').value,
+      p_id_usuario_valida: 2
+    });
+
+    // 8. Reportes
+    window.probarRanking = () => ejecutarRpc('fn_ranking_rutas', {
+      p_estado: document.getElementById('rep-estado').value || null,
+      p_categoria: document.getElementById('rep-cat').value || null,
+      p_min_eval: Number(document.getElementById('rep-min').value || 0)
+    });
+  </script>
+</body>
+</html>
