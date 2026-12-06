@@ -1,4 +1,6 @@
 --  Transporte, Vias e Incidencias: triggers
+--  Las funciones de trigger son "security definer": validan con los permisos
+--  del dueno de las tablas, sin importar con que rol se conecte la aplicacion.
 
 -- ---------------------------------------------------------------------
 -- RR-51: toda via tiene al menos un tramo.
@@ -6,7 +8,7 @@
 -- insertar la via y luego sus tramos en la misma transaccion.
 -- ---------------------------------------------------------------------
 create or replace function fn_via_tiene_tramo() returns trigger
-language plpgsql as $$
+language plpgsql security definer set search_path = public as $$
 declare
     v_codigo varchar;
 begin
@@ -42,7 +44,7 @@ create constraint trigger trg_tramo_via_no_vacia
 -- ---------------------------------------------------------------------
 create or replace function fn_validar_via_parada(p_codigo_oficial varchar)
 returns void
-language plpgsql as $$
+language plpgsql security definer set search_path = public as $$
 begin
     if exists (select 1 from "paradaTransporte" where "codigoOficial" = p_codigo_oficial)
        and not exists (select 1
@@ -57,7 +59,7 @@ end;
 $$;
 
 create or replace function fn_parada_tiene_via() returns trigger
-language plpgsql as $$
+language plpgsql security definer set search_path = public as $$
 declare
     -- cursor explicito con parametro: paradas que usan una via
     c_paradas cursor (p_via varchar) for
@@ -101,7 +103,7 @@ create constraint trigger trg_via_cerrada_paradas
 -- activas pasan automaticamente a mantenimiento.
 -- ---------------------------------------------------------------------
 create or replace function fn_cierre_via_paradas() returns trigger
-language plpgsql as $$
+language plpgsql security definer set search_path = public as $$
 declare
     v_afectadas integer;
 begin
@@ -134,7 +136,7 @@ create trigger trg_cierre_via_paradas
 -- funcion comun: devuelve una via con cierre total adyacente a la parada
 create or replace function fn_via_cierre_total_de(p_codigo_oficial varchar)
 returns varchar
-language plpgsql stable as $$
+language plpgsql stable security definer set search_path = public as $$
 declare
     v_via varchar;
 begin
@@ -150,7 +152,7 @@ $$;
 
 -- al activar una parada
 create or replace function fn_parada_activa_sin_cierre() returns trigger
-language plpgsql as $$
+language plpgsql security definer set search_path = public as $$
 declare
     v_via varchar;
 begin
@@ -172,7 +174,7 @@ create trigger trg_parada_activa_sin_cierre
 
 -- al asociar una parada activa con una via
 create or replace function fn_paradavia_sin_cierre() returns trigger
-language plpgsql as $$
+language plpgsql security definer set search_path = public as $$
 begin
     if exists (select 1
                  from "paradaTransporte" p
@@ -199,7 +201,7 @@ create trigger trg_paradavia_sin_cierre
 --   * si reporta una institucion queda confirmada y activa de una vez
 -- ---------------------------------------------------------------------
 create or replace function fn_incidencia_registro() returns trigger
-language plpgsql as $$
+language plpgsql security definer set search_path = public as $$
 declare
     v_tipo varchar;
     v_rif varchar;
@@ -244,7 +246,7 @@ create trigger trg_incidencia_registro
 --   * RR-68: no se puede confirmar (activar) una incidencia vencida
 -- ---------------------------------------------------------------------
 create or replace function fn_incidencia_actualizacion() returns trigger
-language plpgsql as $$
+language plpgsql security definer set search_path = public as $$
 begin
     if new."idUsuarioReporta" <> old."idUsuarioReporta" then
         raise exception 'No se puede cambiar el usuario que reporto la incidencia %', old."numeroReporte";
@@ -276,7 +278,7 @@ create trigger trg_incidencia_actualizacion
 -- esta resuelto.
 -- ---------------------------------------------------------------------
 create or replace function fn_validar_prorroga() returns trigger
-language plpgsql as $$
+language plpgsql security definer set search_path = public as $$
 declare
     v_inc incidencia%rowtype;
     v_ultima timestamptz;

@@ -257,7 +257,7 @@ update "paradaTransporte" set "disponibilidadOperativa" = 'fueraDeServicio' wher
 -- ---------------------------------------------------------------------
 -- cercania parada-hito (calculada con Haversine sobre los hitos cargados)
 -- ---------------------------------------------------------------------
-call recalcular_cercania(800);
+select sp_recalcular_cercania(800) as "paresParadaHito";
 
 -- =====================================================================
 -- incidencias
@@ -280,14 +280,10 @@ begin
 end;
 $$;
 
-create or replace function pg_temp.rif_institucion(p_n integer) returns varchar
-language plpgsql as $$
-declare
-    v_total integer;
-begin
-    select count(*) into v_total from institucion;
-    return (select rif from institucion order by rif offset p_n % v_total limit 1);
-end;
+-- idUsuario de la n-esima institucion (quien confirma, prorroga o cierra)
+create or replace function pg_temp.institucion_n(p_n integer) returns integer
+language sql as $$
+    select pg_temp.usuario_de('institucion', p_n);
 $$;
 
 -- tabla temporal de carga: cada fila describe una incidencia y que le pasa
@@ -400,7 +396,7 @@ begin
                from carga_incidencia c join numeros_generados g using (n)
               where c.accion in ('historico_resuelto', 'historico_vencido')
               order by c.n loop
-        call confirmar_incidencia(v."numeroReporte", pg_temp.rif_institucion(v.n), v.severidad_final);
+        perform sp_confirmar_incidencia(pg_temp.institucion_n(v.n), v."numeroReporte", v.severidad_final);
     end loop;
 end;
 $$;
@@ -420,18 +416,18 @@ begin
 
         -- confirmar lo que reporto un visitante o un guia
         if v.accion in ('confirmar', 'prorrogar') and v."estadoConfirmacion" = 'preliminar' then
-            call confirmar_incidencia(v."numeroReporte", pg_temp.rif_institucion(v.n), v.severidad_final);
+            perform sp_confirmar_incidencia(pg_temp.institucion_n(v.n), v."numeroReporte", v.severidad_final);
         end if;
 
         if v.accion = 'prorrogar' then
-            call prorrogar_incidencia(v."numeroReporte", now() + interval '20 days',
+            perform sp_prorrogar_incidencia(pg_temp.institucion_n(v.n), v."numeroReporte", now() + interval '20 days',
                  'El ente responsable solicitó más tiempo por falta de materiales.');
-            call prorrogar_incidencia(v."numeroReporte", now() + interval '35 days',
+            perform sp_prorrogar_incidencia(pg_temp.institucion_n(v.n), v."numeroReporte", now() + interval '35 days',
                  'Segunda prórroga: lluvias retrasaron los trabajos.');
         end if;
 
         if v.accion = 'historico_resuelto' then
-            call cerrar_incidencia(v."numeroReporte", pg_temp.rif_institucion(v.n + 1));
+            perform sp_cerrar_incidencia(pg_temp.institucion_n(v.n + 1), v."numeroReporte");
         end if;
     end loop;
 end;

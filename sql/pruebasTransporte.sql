@@ -64,33 +64,33 @@ select pg_temp.debe_fallar('RR-66 un comercio reporta',
   $q$insert into incidencia ("tipoIncidencia","fechaEstimadaResolucion",narrativa,severidad,"idUsuarioReporta","codigoVia","numeroTramo")
      values ('bache', now() + interval '5 days', 'x', 'bajo', (select "idUsuario" from comercio limit 1), 'V-CCS-001', 1)$q$)
 union all
-select pg_temp.debe_fallar('RR-67 confirmar con RIF que no es institucion',
+select pg_temp.debe_fallar('RR-67 un visitante intenta confirmar',
   $q$do $d$ declare n int; begin
        select min("numeroReporte") into n from incidencia where "estadoConfirmacion" = 'preliminar';
-       call confirmar_incidencia(n, 'J-00000000-0', 'bajo'); end $d$$q$)
+       perform sp_confirmar_incidencia((select "idUsuario" from visitante limit 1), n, 'bajo'); end $d$$q$)
 union all
 select pg_temp.debe_fallar('RR-69 marcar resuelto sin institucion que cierre',
   $q$update incidencia set "estadoReporte" = 'resuelto' where "numeroReporte" = (select min("numeroReporte") from incidencia where "estadoReporte" = 'activo')$q$)
 union all
 select pg_temp.debe_fallar('Cerrar una incidencia preliminar',
-  $q$do $d$ declare n int; r varchar; begin
+  $q$do $d$ declare n int; r int; begin
        select min("numeroReporte") into n from incidencia where "estadoConfirmacion" = 'preliminar';
-       select min(rif) into r from institucion;
-       call cerrar_incidencia(n, r); end $d$$q$)
+       select min("idUsuario") into r from institucion;
+       perform sp_cerrar_incidencia(r, n); end $d$$q$)
 union all
 select pg_temp.debe_fallar('Modificar una incidencia resuelta',
   $q$update incidencia set narrativa = 'cambio' where "numeroReporte" = (select min("numeroReporte") from incidencia where "estadoReporte" = 'resuelto')$q$)
 union all
 select pg_temp.debe_fallar('RR-68 confirmar una incidencia vencida',
-  $q$do $d$ declare n int; r varchar; begin
+  $q$do $d$ declare n int; r int; begin
        select "numeroReporte" into n from incidencia where narrativa = 'Reporte vencido de prueba';
-       select min(rif) into r from institucion;
-       call confirmar_incidencia(n, r, null); end $d$$q$)
+       select min("idUsuario") into r from institucion;
+       perform sp_confirmar_incidencia(r, n, null); end $d$$q$)
 union all
 select pg_temp.debe_fallar('RR-70 prorroga anterior a la fecha estimada',
   $q$do $d$ declare n int; begin
        select min("numeroReporte") into n from incidencia where "estadoReporte" = 'activo';
-       call prorrogar_incidencia(n, now() - interval '1 day', 'prueba'); end $d$$q$);
+       perform sp_prorrogar_incidencia((select min("idUsuario") from institucion), n, now() - interval '1 day', 'prueba'); end $d$$q$);
 
 -- ---------------------------------------------------------------------
 -- casos que SI deben funcionar
@@ -106,12 +106,12 @@ select "numeroReporte", "estadoConfirmacion", "estadoReporte" from incidencia
 do $$
 declare
     v_num integer;
-    v_rif varchar;
+    v_rif integer;  -- idUsuario de la institucion
 begin
     select "numeroReporte" into v_num from incidencia where narrativa = 'Prueba de flujo completo';
-    select min(rif) into v_rif from institucion;
-    call confirmar_incidencia(v_num, v_rif, 'medio');
-    call cerrar_incidencia(v_num, v_rif);
+    select min("idUsuario") into v_rif from institucion;
+    perform sp_confirmar_incidencia(v_rif, v_num, 'medio');
+    perform sp_cerrar_incidencia(v_rif, v_num);
 end;
 $$;
 select "numeroReporte", severidad, "estadoConfirmacion", "estadoReporte", "rifConfirma", "rifCierra"
