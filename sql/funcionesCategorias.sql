@@ -1,5 +1,6 @@
 -- funciones para registrar, consultar, actualizar y eliminar categorias
 
+
 -- registrar una categoria nueva
 create or replace function "registrarCategoria"(pNombre varchar, pDescripcion varchar)
 returns void
@@ -15,6 +16,7 @@ begin
 end;
 $$;
 
+
 -- consultar las categorias y cuantos hitos tiene cada una
 create or replace function "consultarCategorias"()
 returns table (categoria varchar, descripcion varchar, cantidadHitos bigint)
@@ -26,6 +28,7 @@ as $$
     group by c."nombreCategoria", c.descripcion
     order by c."nombreCategoria";
 $$;
+
 
 -- actualizar la descripcion de una categoria
 create or replace function "actualizarCategoria"(pNombre varchar, pDescripcion varchar)
@@ -42,7 +45,9 @@ begin
 end;
 $$;
 
+
 -- eliminar una categoria sin dejar hitos sin categoria (RR-19)
+-- si ya esta usada en otras tablas tampoco se puede borrar
 create or replace function "eliminarCategoria"(pNombre varchar)
 returns void
 language plpgsql
@@ -69,5 +74,8 @@ begin
 
     delete from "hitoCategoria" where "nombreCategoria" = pNombre;
     delete from categoria where "nombreCategoria" = pNombre;
+exception
+    when foreign_key_violation then
+        raise exception 'No se puede eliminar la categoria %, esta siendo usada en otros registros', pNombre;
 end;
 $$;
