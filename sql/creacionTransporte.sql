@@ -8,9 +8,9 @@ drop table if exists "prorrogaIncidencia", incidencia, "cercanaA", "paradaVia",
 -- via
 -- ---------------------------------------------------------------------
 create table via (
-    "codigoVia" varchar(20) primary key,
-    "nombreVia" varchar(100) not null,
-    "tipoVia" varchar(30) not null,
+    "codigoVia" varchar(30) primary key,
+    "nombreVia" varchar(120) not null,
+    "tipoVia" varchar(40) not null,
     "condicionTerreno" varchar(40) not null,
     desnivel numeric(8,2),
     "estadoVia" varchar(25) not null default 'habilitada',
@@ -20,14 +20,14 @@ create table via (
 
 -- atributo multivaluado modosRecorrido
 create table "modoVia" (
-    "codigoVia" varchar(20) references via on delete cascade on update cascade,
+    "codigoVia" varchar(30) references via on delete cascade on update cascade,
     "modosRecorrido" varchar(30),
     primary key ("codigoVia", "modosRecorrido")
 );
 
 -- entidad debil de via
 create table tramo (
-    "codigoVia" varchar(20) references via on delete cascade on update cascade,
+    "codigoVia" varchar(30) references via on delete cascade on update cascade,
     "numeroTramo" integer,
     "inicioLatitud" numeric(9,6) not null,
     "inicioLongitud" numeric(9,6) not null,
@@ -44,11 +44,11 @@ create table tramo (
 -- parada de transporte
 -- ---------------------------------------------------------------------
 create table "paradaTransporte" (
-    "codigoOficial" varchar(20) primary key,
-    "nombreParada" varchar(100) not null,
-    "modalidadTrans" varchar(30) not null,
+    "codigoOficial" varchar(30) primary key,
+    "nombreParada" varchar(120) not null,
+    "modalidadTrans" varchar(40) not null,
     "tarifaBasica" numeric(10,2) not null,
-    "nivelAccesibilidad" varchar(30) not null,
+    "nivelAccesibilidad" varchar(40) not null,
     "disponibilidadOperativa" varchar(20) not null default 'activa',
     "frecuenciaPaso" integer not null,
     "capacidadAforo" integer not null,
@@ -64,7 +64,7 @@ create table "paradaTransporte" (
 -- RR-56 y RR-57: triggers en triggersTransporte.sql
 
 create table "horarioParada" (
-    "codigoOficial" varchar(20) references "paradaTransporte" on delete cascade on update cascade,
+    "codigoOficial" varchar(30) references "paradaTransporte" on delete cascade on update cascade,
     "horaApertura" time,
     "horaCierre" time not null,
     primary key ("codigoOficial", "horaApertura"),
@@ -72,7 +72,7 @@ create table "horarioParada" (
 );
 
 create table equipamiento (
-    "codigoOficial" varchar(20) references "paradaTransporte" on delete cascade on update cascade,
+    "codigoOficial" varchar(30) references "paradaTransporte" on delete cascade on update cascade,
     "tipoEquipamiento" varchar(30),
     primary key ("codigoOficial", "tipoEquipamiento"),
     constraint rr59_tipo_equipamiento check ("tipoEquipamiento" in ('techo', 'marquesina', 'iluminacionNocturna', 'puntoVenta',
@@ -81,17 +81,17 @@ create table equipamiento (
 );
 
 create table "paradaVia" (
-    "codigoOficial" varchar(20) references "paradaTransporte" on delete cascade on update cascade,
-    "codigoVia" varchar(20) references via on delete cascade on update cascade,
+    "codigoOficial" varchar(30) references "paradaTransporte" on delete cascade on update cascade,
+    "codigoVia" varchar(30) references via on delete cascade on update cascade,
     primary key ("codigoOficial", "codigoVia")
 );
 
 create table "cercanaA" (
-    "codigoOficial" varchar(20) references "paradaTransporte" on delete cascade on update cascade,
+    "codigoOficial" varchar(30) references "paradaTransporte" on delete cascade on update cascade,
     "nombreEstado" varchar(60),
-    "nombreMunicipio" varchar(60),
-    "nombreParroquia" varchar(60),
-    "nombreHito" varchar(100),
+    "nombreMunicipio" varchar(80),
+    "nombreParroquia" varchar(80),
+    "nombreHito" varchar(120),
     "distanciaMetros" numeric(10,2) not null,
     primary key ("codigoOficial", "nombreEstado", "nombreMunicipio", "nombreParroquia", "nombreHito"),
     foreign key ("nombreEstado", "nombreMunicipio", "nombreParroquia", "nombreHito")
@@ -116,11 +116,11 @@ create table incidencia (
     "rifCierra" varchar(15) references institucion on update cascade,
     -- hito afectado (opcional)
     "nombreEstadoHito" varchar(60),
-    "nombreMunicipioHito" varchar(60),
-    "nombreParroquia" varchar(60),
-    "nombreHito" varchar(100),
+    "nombreMunicipioHito" varchar(80),
+    "nombreParroquia" varchar(80),
+    "nombreHito" varchar(120),
     -- tramo afectado (opcional)
-    "codigoVia" varchar(20),
+    "codigoVia" varchar(30),
     "numeroTramo" integer,
     foreign key ("nombreEstadoHito", "nombreMunicipioHito", "nombreParroquia", "nombreHito")
         references hito on delete cascade on update cascade,
@@ -154,6 +154,26 @@ create table "prorrogaIncidencia" (
     primary key ("numeroReporte", "nuevaFecha")
 );
 -- RR-70: trigger en triggersTransporte.sql
+
+-- ---------------------------------------------------------------------
+-- integracion con el bloque 2: si la tabla etapa ya existe, se restauran
+-- sus llaves foraneas hacia via y "paradaTransporte" (el drop ... cascade
+-- de arriba las elimina cuando este script se ejecuta despues del bloque 2)
+-- ---------------------------------------------------------------------
+do $$
+begin
+    if to_regclass('public.etapa') is not null then
+        if not exists (select 1 from pg_constraint where conname = 'fk_etapa_via') then
+            alter table etapa add constraint fk_etapa_via foreign key ("codigoVia")
+                references via ("codigoVia") on update cascade on delete restrict;
+        end if;
+        if not exists (select 1 from pg_constraint where conname = 'fk_etapa_parada_transporte') then
+            alter table etapa add constraint fk_etapa_parada_transporte foreign key ("codigoOficial")
+                references "paradaTransporte" ("codigoOficial") on update cascade on delete restrict;
+        end if;
+    end if;
+end;
+$$;
 
 -- ---------------------------------------------------------------------
 -- indices (consultas de cercania y de incidencias)
