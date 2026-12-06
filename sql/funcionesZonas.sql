@@ -1,6 +1,7 @@
 -- funciones de division territorial (estado, municipio, parroquia)
 -- HU-09 registrar, HU-10 consultar, HU-11 actualizar, HU-12 eliminar
 
+
 -- registrar una zona: crea lo que falte de la cadena estado > municipio > parroquia
 create or replace function "registrarZona"(
     pEstado varchar, pMunicipio varchar default null, pParroquia varchar default null)
@@ -27,6 +28,7 @@ begin
 end;
 $$;
 
+
 -- consultar todas las zonas y cuantos hitos tiene cada parroquia
 create or replace function "consultarZonas"()
 returns table (estado varchar, municipio varchar, parroquia varchar, cantidadHitos bigint)
@@ -40,6 +42,7 @@ as $$
     group by p."nombreEstado", p."nombreMunicipio", p."nombreParroquia"
     order by 1, 2, 3;
 $$;
+
 
 -- actualizar el nombre o la delimitacion de una zona
 -- los cambios pasan solos a las otras tablas por el on update cascade
@@ -75,7 +78,9 @@ begin
 end;
 $$;
 
+
 -- eliminar una zona solo si no tiene hitos
+-- si esta usada en otras tablas (rutas, competencias, etc.) tampoco se puede borrar
 create or replace function "eliminarZona"(
     pEstado varchar, pMunicipio varchar default null, pParroquia varchar default null)
 returns void
@@ -104,5 +109,8 @@ begin
     if not found then
         raise exception 'No existe esa zona';
     end if;
+exception
+    when foreign_key_violation then
+        raise exception 'No se puede eliminar la zona, esta siendo usada en rutas u otros registros';
 end;
 $$;
