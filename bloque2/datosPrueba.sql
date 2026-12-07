@@ -1,4 +1,6 @@
--- Carga de datos de prueba realistas)
+-- Carga de datos de prueba realistas con contrasenas cifradas (pgcrypto)
+create extension if not exists pgcrypto;
+
 begin;
 
 truncate table credencial, "experienciaServicio", "experienciaHito", experiencia, servicio,
@@ -91,81 +93,103 @@ insert into "paradaTransporte" values
 ('PAR-MER-01', 'Terminal Trolebus Merida Centro', 'trolebus', 15.00, 'rampaAcceso', 'activa', 8, 120, 8.596500, -71.146000, 1625, 0)
 on conflict ("codigoOficial") do nothing;
 
+do $$
+begin
+    if to_regclass('public.tramo') is not null then
+        insert into tramo ("codigoVia", "numeroTramo", "inicioLatitud", "inicioLongitud", "inicioElevacion", "finLatitud", "finLongitud", "finElevacion") values
+        ('VIA-CCS-01', 1, 10.506100, -66.914600, 900, 10.506200, -66.913900, 900),
+        ('VIA-CCS-02', 1, 10.506200, -66.913900, 900, 10.505300, -66.913200, 900),
+        ('VIA-CCS-03', 1, 10.505300, -66.913200, 900, 10.514400, -66.911500, 930),
+        ('VIA-MER-01', 1, 8.598100, -71.145200, 1630, 8.589900, -71.152300, 1577),
+        ('VIA-FAL-01', 1, 11.409200, -69.677800, 20, 11.425000, -69.671000, 15),
+        ('VIA-BOL-01', 1, 5.424100, -61.224800, 1020, 4.918600, -61.094700, 980),
+        ('VIA-NUE-01', 1, 10.996900, -63.796300, 12, 10.999200, -63.778500, 35)
+        on conflict ("codigoVia", "numeroTramo") do nothing;
+    end if;
+
+    if to_regclass('public."paradaVia"') is not null then
+        insert into "paradaVia" ("codigoOficial", "codigoVia") values
+        ('PAR-CCS-01', 'VIA-CCS-02'),
+        ('PAR-MER-01', 'VIA-MER-01')
+        on conflict ("codigoOficial", "codigoVia") do nothing;
+    end if;
+end $$;
+
 -- VISITANTES, GUIAS Y COMERCIOS
 do $$
 declare
     v_uid integer;
 begin
     if not exists (select 1 from visitante where "tipoDocumento" = 'cedula' and "numeroDocumento" = 'V-12.345.678') then
-        insert into usuario (contrasena) values ('hash_vis_01') returning "idUsuario" into v_uid;
+        insert into usuario (contrasena) values (crypt('Clave123*', gen_salt('bf'))) returning "idUsuario" into v_uid;
         insert into visitante values ('cedula', 'V-12.345.678', 'Venezuela', 'Espanol', '+58 414 5551234', 'O+', v_uid);
         insert into "nombreVisitante" values ('cedula', 'V-12.345.678', 'Maria'), ('cedula', 'V-12.345.678', 'Alejandra');
         insert into "apellidoVisitante" values ('cedula', 'V-12.345.678', 'Perez'), ('cedula', 'V-12.345.678', 'Gonzalez');
     end if;
 
     if not exists (select 1 from visitante where "tipoDocumento" = 'pasaporte' and "numeroDocumento" = 'P-98765432') then
-        insert into usuario (contrasena) values ('hash_vis_02') returning "idUsuario" into v_uid;
+        insert into usuario (contrasena) values (crypt('Clave123*', gen_salt('bf'))) returning "idUsuario" into v_uid;
         insert into visitante values ('pasaporte', 'P-98765432', 'Colombia', 'Espanol', '+57 300 1112233', 'A+', v_uid);
         insert into "nombreVisitante" values ('pasaporte', 'P-98765432', 'Carlos');
         insert into "apellidoVisitante" values ('pasaporte', 'P-98765432', 'Restrepo');
     end if;
 
     if not exists (select 1 from visitante where "tipoDocumento" = 'cedula' and "numeroDocumento" = 'V-24.889.110') then
-        insert into usuario (contrasena) values ('hash_vis_03') returning "idUsuario" into v_uid;
+        insert into usuario (contrasena) values (crypt('Clave123*', gen_salt('bf'))) returning "idUsuario" into v_uid;
         insert into visitante values ('cedula', 'V-24.889.110', 'Venezuela', 'Espanol', '+58 412 9988776', 'B+', v_uid);
         insert into "nombreVisitante" values ('cedula', 'V-24.889.110', 'Valeria');
         insert into "apellidoVisitante" values ('cedula', 'V-24.889.110', 'Mendoza');
     end if;
 
     if not exists (select 1 from visitante where "tipoDocumento" = 'pasaporte' and "numeroDocumento" = 'US-44556677') then
-        insert into usuario (contrasena) values ('hash_vis_04') returning "idUsuario" into v_uid;
+        insert into usuario (contrasena) values (crypt('Clave123*', gen_salt('bf'))) returning "idUsuario" into v_uid;
         insert into visitante values ('pasaporte', 'US-44556677', 'Estados Unidos', 'Ingles', '+1 305 4449900', 'O-', v_uid);
         insert into "nombreVisitante" values ('pasaporte', 'US-44556677', 'David');
         insert into "apellidoVisitante" values ('pasaporte', 'US-44556677', 'Miller');
     end if;
 
     if not exists (select 1 from guia where rtn = 'RTN-1001' and "codigoLicencia" = 'LIC-CCS-01') then
-        insert into usuario (contrasena) values ('hash_guia_01') returning "idUsuario" into v_uid;
+        insert into usuario (contrasena) values (crypt('Clave123*', gen_salt('bf'))) returning "idUsuario" into v_uid;
         insert into guia values ('RTN-1001', 'LIC-CCS-01', 'Luis Marcano', 'MINTUR-2020-884', 8, 25.00, 'Distrito Capital y Miranda', v_uid);
         insert into "especialidadGuia" values ('RTN-1001', 'LIC-CCS-01', 'Historia Colonial'), ('RTN-1001', 'LIC-CCS-01', 'Arquitectura');
         insert into "idiomaGuia" values ('RTN-1001', 'LIC-CCS-01', 'Espanol'), ('RTN-1001', 'LIC-CCS-01', 'Ingles');
     end if;
 
     if not exists (select 1 from guia where rtn = 'RTN-2002' and "codigoLicencia" = 'LIC-MER-02') then
-        insert into usuario (contrasena) values ('hash_guia_02') returning "idUsuario" into v_uid;
+        insert into usuario (contrasena) values (crypt('Clave123*', gen_salt('bf'))) returning "idUsuario" into v_uid;
         insert into guia values ('RTN-2002', 'LIC-MER-02', 'Ana Rivas', 'MINTUR-2022-412', 5, 30.00, 'Merida y Andes', v_uid);
         insert into "especialidadGuia" values ('RTN-2002', 'LIC-MER-02', 'Ecoturismo y Montana');
         insert into "idiomaGuia" values ('RTN-2002', 'LIC-MER-02', 'Espanol'), ('RTN-2002', 'LIC-MER-02', 'Italiano');
     end if;
 
     if not exists (select 1 from guia where rtn = 'RTN-3003' and "codigoLicencia" = 'LIC-FAL-03') then
-        insert into usuario (contrasena) values ('hash_guia_03') returning "idUsuario" into v_uid;
+        insert into usuario (contrasena) values (crypt('Clave123*', gen_salt('bf'))) returning "idUsuario" into v_uid;
         insert into guia values ('RTN-3003', 'LIC-FAL-03', 'Roberto Chirinos', 'MINTUR-2019-301', 10, 28.00, 'Falcon y Occidente', v_uid);
         insert into "especialidadGuia" values ('RTN-3003', 'LIC-FAL-03', 'Patrimonio UNESCO');
         insert into "idiomaGuia" values ('RTN-3003', 'LIC-FAL-03', 'Espanol'), ('RTN-3003', 'LIC-FAL-03', 'Portugues');
     end if;
 
     if not exists (select 1 from guia where rtn = 'RTN-4004' and "codigoLicencia" = 'LIC-BOL-04') then
-        insert into usuario (contrasena) values ('hash_guia_04') returning "idUsuario" into v_uid;
+        insert into usuario (contrasena) values (crypt('Clave123*', gen_salt('bf'))) returning "idUsuario" into v_uid;
         insert into guia values ('RTN-4004', 'LIC-BOL-04', 'Elena Paredes', 'MINTUR-2021-775', 6, 35.00, 'Bolivar y Guayana', v_uid);
         insert into "especialidadGuia" values ('RTN-4004', 'LIC-BOL-04', 'Turismo de Aventura');
         insert into "idiomaGuia" values ('RTN-4004', 'LIC-BOL-04', 'Espanol'), ('RTN-4004', 'LIC-BOL-04', 'Ingles');
     end if;
 
     if not exists (select 1 from comercio where rif = 'J-30123456-1') then
-        insert into usuario (contrasena) values ('hash_com_01') returning "idUsuario" into v_uid;
+        insert into usuario (contrasena) values (crypt('Clave123*', gen_salt('bf'))) returning "idUsuario" into v_uid;
         insert into comercio values ('J-30123456-1', 'Cafe del Casco Historico C.A.', 'Restaurante', 60, 'MS-2026-001', '0102-0001-00-0000123456',
                                      10.505800, -66.913500, 900, 0, v_uid);
     end if;
 
     if not exists (select 1 from comercio where rif = 'J-40987654-2') then
-        insert into usuario (contrasena) values ('hash_com_02') returning "idUsuario" into v_uid;
+        insert into usuario (contrasena) values (crypt('Clave123*', gen_salt('bf'))) returning "idUsuario" into v_uid;
         insert into comercio values ('J-40987654-2', 'Posada Los Medanos C.A.', 'Posada', 40, 'MS-2026-089', '0134-0002-00-0000654321',
                                      11.408000, -69.676000, 20, 0, v_uid);
     end if;
 
     if not exists (select 1 from comercio where rif = 'J-50112233-3') then
-        insert into usuario (contrasena) values ('hash_com_03') returning "idUsuario" into v_uid;
+        insert into usuario (contrasena) values (crypt('Clave123*', gen_salt('bf'))) returning "idUsuario" into v_uid;
         insert into comercio values ('J-50112233-3', 'Heladeria La Sierra Merida C.A.', 'Cafeteria', 45, 'MS-2026-144', '0108-0003-00-0000998877',
                                      8.597900, -71.145000, 1630, 0, v_uid);
     end if;
