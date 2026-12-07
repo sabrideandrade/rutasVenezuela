@@ -1,0 +1,39 @@
+/* Estilos extra del bloque 1 (Iliany).
+   Solo agrega clases nuevas, usa las de styles.css para todo lo demas. */
+
+/* en pantallas del bloque 1 se muestra la nota de rol propia en vez del aviso general */
+body.bloque1 #banner-rol { display: none; }
+
+/* botones que solo ven algunos roles */
+.solo-admin { display: none; }
+body.admin .solo-admin { display: inline-block; }
+.solo-total { display: none; }
+body.total .solo-total { display: inline-block; }
+
+.grid-explorador > div { min-width: 0; }
+
+/* tablas mas compactas porque tienen varias columnas */
+.b1 table { font-size: 0.84rem; }
+.b1 th, .b1 td { padding: 9px 7px; vertical-align: middle; }
+.b1 .btn-pequeno { white-space: nowrap; }
+.b1 .btn-peligro:hover { background: #fecaca; }
+
+.barra-tabla { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+.barra-tabla input { max-width: 320px; }
+.barra-tabla select { width: auto; }
+.tb-extra { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* ficha del hito */
+.grid-ficha { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-top: 12px; }
+.grid-ficha div { background: #f9fafb; border-radius: 8px; padding: 10px 12px; font-size: 0.88rem; }
+.grid-ficha b { display: block; font-size: 0.75rem; color: #6b7280; font-weight: 600; margin-bottom: 2px; }
+
+/* formularios en ventana */
+.grid-formulario { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 4px 14px; }
+.grupo-check { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.check-label { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; margin: 0; font-size: 0.88rem; }
+input[type="checkbox"] { width: auto; }
+textarea { resize: vertical; }
+input:disabled, select:disabled, textarea:disabled { background: #f3f4f6; color: #6b7280; }
+dialog { border: 1px solid #e5e7eb; border-radius: 10px; padding: 22px; width: min(760px, 94vw); max-height: 92vh; overflow: auto; color: #1f2937; }
+dialog::backdrop { background: rgba(17, 24, 39, 0.55); }

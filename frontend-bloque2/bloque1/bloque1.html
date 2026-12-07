@@ -1,0 +1,252 @@
+<!-- Pantallas del bloque 1 (Iliany). principal.js las coloca dentro de la pagina principal -->
+
+<div data-destino="menu">
+  <button type="button" data-vista="vista-hitos">Explorar Hitos</button>
+  <button type="button" data-vista="vista-zonas">Zonas</button>
+  <button type="button" data-vista="vista-categorias">Categorías</button>
+  <button type="button" data-vista="vista-actividades">Actividades</button>
+  <button type="button" data-vista="vista-anclajes">Puntos de anclaje</button>
+</div>
+
+<div data-destino="main">
+
+  <section id="vista-hitos" class="vista b1">
+    <div class="alerta alerta-info nota-rol"></div>
+    <div class="grid-explorador">
+
+      <aside class="tarjeta">
+        <h2>Filtros de búsqueda</h2>
+        <div class="campo">
+          <label for="hit-texto">Buscar por nombre</label>
+          <input id="hit-texto" type="text" placeholder="Ej. Plaza, Catedral...">
+        </div>
+        <div class="campo">
+          <label for="hit-estado">Estado</label>
+          <select id="hit-estado"></select>
+        </div>
+        <div class="campo">
+          <label for="hit-municipio">Municipio</label>
+          <select id="hit-municipio"></select>
+        </div>
+        <div class="campo">
+          <label for="hit-parroquia">Parroquia</label>
+          <select id="hit-parroquia"></select>
+        </div>
+        <div class="campo">
+          <label for="hit-categoria">Categoría</label>
+          <select id="hit-categoria"></select>
+        </div>
+        <div class="campo">
+          <label for="hit-operativo">Estado operativo</label>
+          <select id="hit-operativo"></select>
+        </div>
+        <div class="flex-entre" style="margin-top:14px;">
+          <button id="hit-limpiar" class="btn" type="button">Limpiar</button>
+          <button id="hit-filtrar" class="btn btn-primario" type="button">Aplicar filtros</button>
+        </div>
+      </aside>
+
+      <div>
+        <div class="tarjeta">
+          <div class="flex-entre" style="margin-bottom:14px;">
+            <div>
+              <h2 style="margin:0;">Hitos turísticos</h2>
+              <span id="total-hitos" class="texto-suave">Cargando hitos...</span>
+            </div>
+            <button id="btn-nuevo-hito" class="btn btn-primario solo-admin" type="button">+ Nuevo hito</button>
+          </div>
+          <div class="tabla-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th class="ordenable" data-col="nombreHito" data-titulo="Hito">Hito</th>
+                  <th class="ordenable" data-col="nombreEstado" data-titulo="Estado">Estado</th>
+                  <th class="ordenable" data-col="nombreMunicipio" data-titulo="Municipio">Municipio</th>
+                  <th class="ordenable" data-col="nombreParroquia" data-titulo="Parroquia">Parroquia</th>
+                  <th class="ordenable" data-col="estadoOperativo" data-titulo="Operativo">Operativo</th>
+                  <th>Acceso</th>
+                  <th>Categorías</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tabla-hitos-body"></tbody>
+            </table>
+          </div>
+          <div class="paginado">
+            <span id="hit-info"></span>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <label for="hit-tamano" style="margin:0;">Filas:</label>
+              <select id="hit-tamano" style="width:auto; padding:4px 8px;">
+                <option value="5">5</option>
+                <option value="10">10</option>
+              </select>
+              <button id="hit-ant" class="btn btn-pequeno" type="button">Anterior</button>
+              <button id="hit-sig" class="btn btn-pequeno" type="button">Siguiente</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="ficha-hito" class="tarjeta" style="display:none;"></div>
+      </div>
+
+    </div>
+  </section>
+
+  <section id="vista-zonas" class="vista b1">
+    <div class="alerta alerta-info nota-rol"></div>
+    <div class="tarjeta">
+      <div class="flex-entre" style="margin-bottom:14px;">
+        <div>
+          <h2 style="margin:0;">División territorial</h2>
+          <span class="texto-suave">Estados, municipios y parroquias</span>
+        </div>
+        <button id="btn-nueva-zona" class="btn btn-primario solo-total" type="button">+ Nueva zona</button>
+      </div>
+      <div id="tabla-zonas"></div>
+    </div>
+  </section>
+
+  <section id="vista-categorias" class="vista b1">
+    <div class="alerta alerta-info nota-rol"></div>
+    <div class="tarjeta">
+      <div class="flex-entre" style="margin-bottom:14px;">
+        <div>
+          <h2 style="margin:0;">Categorías</h2>
+          <span class="texto-suave">Categorías con las que se clasifican los hitos</span>
+        </div>
+        <button id="btn-nueva-categoria" class="btn btn-primario solo-total" type="button">+ Nueva categoría</button>
+      </div>
+      <div id="tabla-categorias"></div>
+    </div>
+  </section>
+
+  <section id="vista-actividades" class="vista b1">
+    <div class="alerta alerta-info nota-rol"></div>
+    <div class="tarjeta">
+      <div class="flex-entre" style="margin-bottom:14px;">
+        <div>
+          <h2 style="margin:0;">Actividades culturales</h2>
+          <span class="texto-suave">Actividades que se realizan en los hitos</span>
+        </div>
+        <button id="btn-nueva-actividad" class="btn btn-primario solo-total" type="button">+ Nueva actividad</button>
+      </div>
+      <div id="tabla-actividades"></div>
+    </div>
+  </section>
+
+  <section id="vista-anclajes" class="vista b1">
+    <div class="alerta alerta-info nota-rol"></div>
+    <div class="tarjeta">
+      <div class="flex-entre" style="margin-bottom:14px;">
+        <div>
+          <h2 style="margin:0;">Puntos de anclaje</h2>
+          <span class="texto-suave">Puntos donde se proyecta el recurso 3D de cada hito</span>
+        </div>
+        <button id="btn-nuevo-anclaje" class="btn btn-primario solo-total" type="button">+ Nuevo punto</button>
+      </div>
+      <div id="tabla-anclajes"></div>
+    </div>
+  </section>
+
+</div>
+
+<div data-destino="body">
+
+  <dialog id="dialogo-hito">
+    <form id="form-hito" novalidate>
+      <h2 id="titulo-form" style="margin-top:0;"></h2>
+      <div id="error-form" class="alerta alerta-err" style="display:none;"></div>
+
+      <div class="grid-formulario">
+        <div class="campo">
+          <label for="fh-estado">Estado</label>
+          <select id="fh-estado"></select>
+        </div>
+        <div class="campo">
+          <label for="fh-municipio">Municipio</label>
+          <select id="fh-municipio"></select>
+        </div>
+        <div class="campo">
+          <label for="fh-parroquia">Parroquia</label>
+          <select id="fh-parroquia"></select>
+        </div>
+        <div class="campo">
+          <label for="fh-nombre">Nombre del hito</label>
+          <input id="fh-nombre" type="text" maxlength="120">
+        </div>
+        <div class="campo">
+          <label for="fh-latitud">Latitud (-90 a 90)</label>
+          <input id="fh-latitud" type="number" step="any">
+        </div>
+        <div class="campo">
+          <label for="fh-longitud">Longitud (-180 a 180)</label>
+          <input id="fh-longitud" type="number" step="any">
+        </div>
+        <div class="campo">
+          <label for="fh-elevacion">Elevación (m)</label>
+          <input id="fh-elevacion" type="number" step="any">
+        </div>
+        <div class="campo">
+          <label for="fh-altura">Altura de la estructura (m)</label>
+          <input id="fh-altura" type="number" step="any" min="0" placeholder="0">
+        </div>
+        <div class="campo">
+          <label for="fh-conservacion">Estado de conservación</label>
+          <select id="fh-conservacion"></select>
+        </div>
+        <div class="campo" id="fh-operativo-campo">
+          <label for="fh-operativo">Estado operativo</label>
+          <select id="fh-operativo"></select>
+        </div>
+      </div>
+
+      <div class="campo">
+        <label class="check-label"><input id="fh-libre" type="checkbox"> Libre acceso (no necesita horario)</label>
+      </div>
+
+      <div class="campo">
+        <label>Categorías (mínimo una)</label>
+        <div id="fh-categorias" class="grupo-check"></div>
+      </div>
+
+      <div id="fh-horario" class="campo">
+        <label>Horario de visita</label>
+        <div id="fh-horario-nota" class="alerta alerta-info" style="display:none;">
+          Este hito tiene horarios distintos según el día. Ese horario no se cambia desde este formulario.
+        </div>
+        <div id="fh-horario-campos">
+          <div id="fh-dias" class="grupo-check"></div>
+          <div class="grid-formulario" style="margin-top:10px;">
+            <div class="campo">
+              <label for="fh-apertura">Hora de apertura</label>
+              <input id="fh-apertura" type="time">
+            </div>
+            <div class="campo">
+              <label for="fh-cierre">Hora de cierre</label>
+              <input id="fh-cierre" type="time">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex-entre" style="margin-top:16px; justify-content:flex-end;">
+        <button id="btn-cancelar-form" class="btn" type="button">Cancelar</button>
+        <button id="btn-guardar-form" class="btn btn-primario" type="submit">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dialogo-generico">
+    <form id="form-generico" novalidate>
+      <h2 id="gen-titulo" style="margin-top:0;"></h2>
+      <p id="gen-texto" class="texto-suave" style="display:none;"></p>
+      <div id="gen-error" class="alerta alerta-err" style="display:none;"></div>
+      <div id="gen-campos" class="grid-formulario"></div>
+      <div class="flex-entre" style="margin-top:16px; justify-content:flex-end;">
+        <button id="gen-cancelar" class="btn" type="button">Cancelar</button>
+        <button id="gen-guardar" class="btn btn-primario" type="submit">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+</div>
