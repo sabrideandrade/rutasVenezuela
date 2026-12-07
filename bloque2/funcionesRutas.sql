@@ -126,6 +126,35 @@ returns table (
 language sql
 stable
 as $$
+    with cat_agg as (
+        select "nombreEstado", "nombreMunicipio", "nombreRuta",
+               string_agg("nombreCategoria", ', ' order by "nombreCategoria") as categorias
+        from "categoriaTematica"
+        where "nombreEstado" = p_estado
+          and "nombreMunicipio" = p_municipio
+          and "nombreRuta" = p_nombre_ruta
+        group by "nombreEstado", "nombreMunicipio", "nombreRuta"
+    ),
+    eval_agg as (
+        select "nombreEstadoRuta", "nombreMunicipioRuta", "nombreRuta",
+               round(avg(calificacion), 2)::numeric(4,2) as prom_calif,
+               round(avg("indiceSeguridad"), 2)::numeric(4,2) as prom_seg,
+               count(*) as cant_eval
+        from evaluacion
+        where "nombreEstadoRuta" = p_estado
+          and "nombreMunicipioRuta" = p_municipio
+          and "nombreRuta" = p_nombre_ruta
+        group by "nombreEstadoRuta", "nombreMunicipioRuta", "nombreRuta"
+    ),
+    rec_agg as (
+        select "nombreEstadoRuta", "nombreMunicipioRuta", "nombreRuta",
+               count(*) filter (where "estadoRecorrido" = 'completado') as rec_comp
+        from recorrido
+        where "nombreEstadoRuta" = p_estado
+          and "nombreMunicipioRuta" = p_municipio
+          and "nombreRuta" = p_nombre_ruta
+        group by "nombreEstadoRuta", "nombreMunicipioRuta", "nombreRuta"
+    )
     select
         r."nombreEstado",
         r."nombreMunicipio",
@@ -134,33 +163,24 @@ as $$
         r."mejorHorarioInicio",
         r."nivelDificultad",
         r."tipoRuta",
-        (select string_agg(ct."nombreCategoria", ', ' order by ct."nombreCategoria")
-         from "categoriaTematica" ct
-         where ct."nombreEstado" = r."nombreEstado"
-           and ct."nombreMunicipio" = r."nombreMunicipio"
-           and ct."nombreRuta" = r."nombreRuta") as categorias,
-        coalesce((select round(avg(e.calificacion), 2)
-                  from evaluacion e
-                  where e."nombreEstadoRuta" = r."nombreEstado"
-                    and e."nombreMunicipioRuta" = r."nombreMunicipio"
-                    and e."nombreRuta" = r."nombreRuta"), 0.00) as "calificacionPromedio",
-        coalesce((select round(avg(e."indiceSeguridad"), 2)
-                  from evaluacion e
-                  where e."nombreEstadoRuta" = r."nombreEstado"
-                    and e."nombreMunicipioRuta" = r."nombreMunicipio"
-                    and e."nombreRuta" = r."nombreRuta"), 0.00) as "seguridadPromedio",
-        (select count(*)
-         from evaluacion e
-         where e."nombreEstadoRuta" = r."nombreEstado"
-           and e."nombreMunicipioRuta" = r."nombreMunicipio"
-           and e."nombreRuta" = r."nombreRuta") as "cantidadEvaluaciones",
-        (select count(*)
-         from recorrido rec
-         where rec."nombreEstadoRuta" = r."nombreEstado"
-           and rec."nombreMunicipioRuta" = r."nombreMunicipio"
-           and rec."nombreRuta" = r."nombreRuta"
-           and rec."estadoRecorrido" = 'completado') as "recorridosCompletados"
+        ca.categorias,
+        coalesce(ea.prom_calif, 0.00) as "calificacionPromedio",
+        coalesce(ea.prom_seg, 0.00)   as "seguridadPromedio",
+        coalesce(ea.cant_eval, 0)     as "cantidadEvaluaciones",
+        coalesce(ra.rec_comp, 0)      as "recorridosCompletados"
     from ruta r
+    left join cat_agg ca
+        on ca."nombreEstado" = r."nombreEstado"
+       and ca."nombreMunicipio" = r."nombreMunicipio"
+       and ca."nombreRuta" = r."nombreRuta"
+    left join eval_agg ea
+        on ea."nombreEstadoRuta" = r."nombreEstado"
+       and ea."nombreMunicipioRuta" = r."nombreMunicipio"
+       and ea."nombreRuta" = r."nombreRuta"
+    left join rec_agg ra
+        on ra."nombreEstadoRuta" = r."nombreEstado"
+       and ra."nombreMunicipioRuta" = r."nombreMunicipio"
+       and ra."nombreRuta" = r."nombreRuta"
     where r."nombreEstado" = p_estado
       and r."nombreMunicipio" = p_municipio
       and r."nombreRuta" = p_nombre_ruta;
