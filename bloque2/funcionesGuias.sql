@@ -47,6 +47,18 @@ returns table (
 language sql
 stable
 as $$
+    with esp_agg as (
+        select rtn, "codigoLicencia",
+               string_agg(especialidad, ', ' order by especialidad) as especialidades
+        from "especialidadGuia"
+        group by rtn, "codigoLicencia"
+    ),
+    idi_agg as (
+        select rtn, "codigoLicencia",
+               string_agg(idioma, ', ' order by idioma) as idiomas
+        from "idiomaGuia"
+        group by rtn, "codigoLicencia"
+    )
     select
         g.rtn,
         g."codigoLicencia",
@@ -55,18 +67,18 @@ as $$
         g."aniosTrayectoria",
         g."tarifaHoraria",
         g."zonaGeografica",
-        (select string_agg(eg.especialidad, ', ' order by eg.especialidad)
-         from "especialidadGuia" eg
-         where eg.rtn = g.rtn
-           and eg."codigoLicencia" = g."codigoLicencia") as especialidades,
-        (select string_agg(ig.idioma, ', ' order by ig.idioma)
-         from "idiomaGuia" ig
-         where ig.rtn = g.rtn
-           and ig."codigoLicencia" = g."codigoLicencia") as idiomas
+        ea.especialidades,
+        ia.idiomas
     from "guiaRuta" gr
     join guia g
         on g.rtn = gr.rtn
        and g."codigoLicencia" = gr."codigoLicencia"
+    left join esp_agg ea
+        on ea.rtn = g.rtn
+       and ea."codigoLicencia" = g."codigoLicencia"
+    left join idi_agg ia
+        on ia.rtn = g.rtn
+       and ia."codigoLicencia" = g."codigoLicencia"
     where gr."nombreEstado" = p_estado_ruta
       and gr."nombreMunicipio" = p_municipio_ruta
       and gr."nombreRuta" = p_nombre_ruta
