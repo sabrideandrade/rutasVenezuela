@@ -1,6 +1,4 @@
--- Triggers para reglas de integridad del Bloque 2
-
--- 0. LIMPIEZA DE TRIGGERS PREVIOS
+-- LIMPIEZA DE TRIGGERS PREVIOS
 
 drop trigger if exists trg_b2_ruta_especializacion on ruta;
 drop trigger if exists trg_b2_ruta_fija_tipo on "rutaFija";
@@ -14,7 +12,7 @@ drop trigger if exists trg_b2_credencial_validacion on credencial;
 drop trigger if exists trg_b2_credencial_no_eliminar on credencial;
 
 
--- 1. [RR-25] ESPECIALIZACION TOTAL Y DISJUNTA DE RUTA (FIJA VS DINAMICA)
+-- [RR-25] ESPECIALIZACION TOTAL Y DISJUNTA DE RUTA (FIJA VS DINAMICA)
 
 create or replace function fn_trg_b2_ruta_especializacion()
 returns trigger
@@ -119,10 +117,7 @@ for each row
 execute function fn_trg_b2_ruta_subtipo_unico();
 
 
--- 2. [RR-27, RR-30, RR-31] INTEGRIDAD DE ETAPAS DE RUTA
---    - Minimo 2 etapas por ruta
---    - Numeracion consecutiva desde 1 sin saltos
---    - Primera y ultima etapa son hitos
+-- [RR-27, RR-30, RR-31] INTEGRIDAD DE ETAPAS DE RUTA
 
 create or replace function fn_trg_b2_etapa_integridad()
 returns trigger
@@ -214,7 +209,7 @@ for each row
 execute function fn_trg_b2_etapa_integridad();
 
 
--- 3. [RR-37, RR-38] EVALUACION VERIFICADA E INMUTABILIDAD DE RESENAS
+-- [RR-37, RR-38] EVALUACION VERIFICADA E INMUTABILIDAD DE RESENAS
 
 create or replace function fn_trg_b2_evaluacion_verificar()
 returns trigger
@@ -272,7 +267,7 @@ for each row
 execute function fn_trg_b2_evaluacion_inmutable();
 
 
--- 4. [RR-44, RR-45, RR-46, RR-49] REGLAS DE CREDENCIAL DIGITAL
+-- [RR-44, RR-45, RR-46, RR-49] REGLAS DE CREDENCIAL DIGITAL
 
 create or replace function fn_trg_b2_credencial_hito_pagado()
 returns trigger
