@@ -206,3 +206,6 @@ grant usage on schema public to anon, authenticated;
 grant select, insert, update, delete on all tables in schema public to anon, authenticated;
 grant usage, select on all sequences in schema public to anon, authenticated;
 grant execute on all functions in schema public to anon, authenticated;
+
+-- PERMISOS SOBRE LA VISTA GERENCIAL DE RANKING DE RUTAS
+grant select on vw_ranking_rutas to rol_visitante, rol_guia, rol_comercio, rol_institucion, rol_administrador, anon, authenticated;
