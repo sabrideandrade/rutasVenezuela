@@ -1,6 +1,6 @@
 import { supabase } from './supabaseClient.js';
 
-// 1. Adquirir credencial digital para un hito pagado o un servicio (HU-49)
+// Adquirir credencial digital para un hito pagado o un servicio (HU-49)
 export async function adquirirCredencial({
   codigoVerificacion,
   fechaProgramada,
@@ -43,7 +43,7 @@ export async function adquirirCredencial({
   return { ok: true, datos: data };
 }
 
-// 2. Consultar estado y detalles de una credencial por su codigo (HU-50)
+// Consultar estado y detalles de una credencial por su codigo (HU-50)
 export async function consultarCredencial(codigo) {
   const { data, error } = await supabase.rpc('fn_consultar_credencial', {
     p_codigo: codigo
@@ -56,7 +56,7 @@ export async function consultarCredencial(codigo) {
   return { ok: true, datos: data };
 }
 
-// 3. Validar y canjear una credencial digital en horario autorizado (HU-51)
+// Validar y canjear una credencial digital en horario autorizado (HU-51)
 export async function canjearCredencial(codigo, idUsuarioValida) {
   const { data, error } = await supabase.rpc('sp_canjear_credencial', {
     p_codigo: codigo,
@@ -70,7 +70,7 @@ export async function canjearCredencial(codigo, idUsuarioValida) {
   return { ok: true, datos: data };
 }
 
-// 4. Cancelar una credencial emitida antes de su uso (HU-52)
+// Cancelar una credencial emitida antes de su uso (HU-52)
 export async function cancelarCredencial(codigo) {
   const { data, error } = await supabase.rpc('sp_cancelar_credencial', {
     p_codigo: codigo
