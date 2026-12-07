@@ -1,6 +1,6 @@
 import { supabase } from './supabaseClient.js';
 
-// 1. Crear experiencia promocional con hitos y servicios incluidos (HU-44, HU-45)
+// Crear experiencia promocional con hitos y servicios incluidos (HU-44, HU-45)
 export async function crearExperiencia({
   titulo,
   fechaActivacion,
@@ -45,7 +45,7 @@ export async function crearExperiencia({
   return { ok: true, datos: data };
 }
 
-// 2. Vincular un hito adicional a una experiencia existente (HU-45)
+// Vincular un hito adicional a una experiencia existente (HU-45)
 export async function vincularHitoExperiencia({
   titulo,
   fechaActivacion,
@@ -70,7 +70,7 @@ export async function vincularHitoExperiencia({
   return { ok: true, datos: data };
 }
 
-// 3. Vincular un servicio adicional a una experiencia existente (HU-45)
+// Vincular un servicio adicional a una experiencia existente (HU-45)
 export async function vincularServicioExperiencia({
   titulo,
   fechaActivacion,
@@ -91,7 +91,7 @@ export async function vincularServicioExperiencia({
   return { ok: true, datos: data };
 }
 
-// 4. Consultar experiencias promocionales vigentes por ruta o estado (HU-46)
+// Consultar experiencias promocionales vigentes por ruta o estado (HU-46)
 export async function consultarExperienciasVigentes({
   estadoRuta = null,
   municipioRuta = null,
@@ -110,7 +110,7 @@ export async function consultarExperienciasVigentes({
   return { ok: true, datos: data };
 }
 
-// 5. Actualizar precio, cupo, descuento o vencimiento de una experiencia (HU-47)
+// Actualizar precio, cupo, descuento o vencimiento de una experiencia (HU-47)
 export async function actualizarExperiencia({
   titulo,
   fechaActivacion,
@@ -137,7 +137,7 @@ export async function actualizarExperiencia({
   return { ok: true, datos: data };
 }
 
-// 6. Eliminar una experiencia promocional (HU-48)
+// Eliminar una experiencia promocional (HU-48)
 export async function eliminarExperiencia(titulo, fechaActivacion) {
   const { data, error } = await supabase.rpc('sp_eliminar_experiencia', {
     p_titulo: titulo,
