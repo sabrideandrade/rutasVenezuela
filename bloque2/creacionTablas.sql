@@ -378,3 +378,64 @@ alter table credencial
         and "cantidadBeneficiarios" >= 1
         and "montoAbonado" >= 0
     );
+
+-- INDICES EXPLICITOS SOBRE LLAVES FORANEAS (OPTIMIZACION DE CONSULTAS Y JOINS)
+
+create index if not exists idx_etapa_hito
+    on etapa ("nombreEstadoHito", "nombreMunicipioHito", "nombreParroquia", "nombreHito");
+create index if not exists idx_etapa_via
+    on etapa ("codigoVia");
+create index if not exists idx_etapa_parada
+    on etapa ("codigoOficial");
+create index if not exists idx_evaluacion_ruta
+    on evaluacion ("nombreEstadoRuta", "nombreMunicipioRuta", "nombreRuta");
+create index if not exists idx_evaluacion_hito
+    on evaluacion ("nombreEstadoHito", "nombreMunicipioHito", "nombreParroquia", "nombreHito");
+create index if not exists idx_recorrido_ruta
+    on recorrido ("nombreEstadoRuta", "nombreMunicipioRuta", "nombreRuta");
+create index if not exists idx_credencial_visitante
+    on credencial ("tipoDocumento", "numeroDocumento");
+
+
+-- VISTA GERENCIAL PARA RANKING DE RUTAS (REPORTES Y JASPERSOFT)
+create or replace view vw_ranking_rutas as
+with stats_eval as (
+    select
+        "nombreEstadoRuta",
+        "nombreMunicipioRuta",
+        "nombreRuta",
+        count(*) as cant_eval,
+        round(avg(calificacion), 2) as prom_calif,
+        round(avg("indiceSeguridad"), 2) as prom_seg
+    from evaluacion
+    where "nombreRuta" is not null
+    group by "nombreEstadoRuta", "nombreMunicipioRuta", "nombreRuta"
+),
+stats_rec as (
+    select
+        "nombreEstadoRuta",
+        "nombreMunicipioRuta",
+        "nombreRuta",
+        count(*) filter (where "estadoRecorrido" = 'completado') as rec_comp
+    from recorrido
+    group by "nombreEstadoRuta", "nombreMunicipioRuta", "nombreRuta"
+)
+select
+    r."nombreRuta",
+    r."nombreEstado",
+    r."nombreMunicipio",
+    r."tipoRuta",
+    r."nivelDificultad",
+    coalesce(se.cant_eval, 0)     as "cantidadEvaluaciones",
+    coalesce(se.prom_calif, 0.00) as "promedioCalificacion",
+    coalesce(se.prom_seg, 0.00)   as "promedioSeguridad",
+    coalesce(sr.rec_comp, 0)      as "recorridosCompletados"
+from ruta r
+left join stats_eval se
+    on se."nombreEstadoRuta" = r."nombreEstado"
+   and se."nombreMunicipioRuta" = r."nombreMunicipio"
+   and se."nombreRuta" = r."nombreRuta"
+left join stats_rec sr
+    on sr."nombreEstadoRuta" = r."nombreEstado"
+   and sr."nombreMunicipioRuta" = r."nombreMunicipio"
+   and sr."nombreRuta" = r."nombreRuta";
