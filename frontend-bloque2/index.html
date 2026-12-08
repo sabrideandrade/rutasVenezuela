@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RutasVenezuela — Rutas Turísticas y Culturales</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- BARRA SUPERIOR DE NAVEGACION Y SELECTOR DE ROL -->
+  <header class="navbar">
+    <div class="marca">◆ RutasVenezuela</div>
+
+    <nav class="menu">
+      <button id="nav-explorador" class="activo" data-vista="vista-explorador">Explorar Rutas</button>
+      <button id="nav-detalle" data-vista="vista-detalle">Detalle de Ruta</button>
+      <button id="nav-editor" data-vista="vista-editor">Gestión de Rutas y Guías</button>
+      <button id="nav-comercial" data-vista="vista-comercial">Credenciales y Comercios</button>
+      <button id="nav-reportes" data-vista="vista-reportes">Reportes</button>
+    </nav>
+
+    <div class="rol-box">
+      <span>Rol activo:</span>
+      <select id="selector-rol">
+        <option value="visitante">Visitante (María Pérez)</option>
+        <option value="guia">Guía (Luis Marcano)</option>
+        <option value="comercio">Comercio (Café Casco Histórico)</option>
+        <option value="institucion">Institución (IPC)</option>
+        <option value="administrador">Administrador</option>
+      </select>
+    </div>
+  </header>
+
+  <main class="contenedor">
+    <div id="banner-rol" class="alerta alerta-info"></div>
+    <div id="alerta-global" class="alerta" style="display:none;"></div>
+
+    <!-- ===================================================================== -->
+    <!-- VISTA 1: EXPLORADOR DE RUTAS                                          -->
+    <!-- ===================================================================== -->
+    <section id="vista-explorador" class="vista activa">
+      <div class="grid-explorador">
+        <aside class="tarjeta">
+          <h2>Filtros de búsqueda</h2>
+
+          <div class="campo">
+            <label for="filtro-texto">Buscar por nombre</label>
+            <input id="filtro-texto" type="text" placeholder="Ej. Colonial, Merida..." />
+          </div>
+
+          <div class="campo">
+            <label for="filtro-estado">Estado</label>
+            <select id="filtro-estado">
+              <option value="">Todos los estados</option>
+            </select>
+          </div>
+
+          <div class="campo">
+            <label for="filtro-municipio">Municipio</label>
+            <select id="filtro-municipio">
+              <option value="">Todos los municipios</option>
+            </select>
+          </div>
+
+          <div class="campo">
+            <label for="filtro-categoria">Categoría temática</label>
+            <select id="filtro-categoria">
+              <option value="">Todas las categorías</option>
+            </select>
+          </div>
+
+          <div class="campo">
+            <label for="filtro-dificultad">Nivel de dificultad</label>
+            <select id="filtro-dificultad">
+              <option value="">Cualquiera</option>
+              <option value="baja">Baja</option>
+              <option value="media">Media</option>
+              <option value="alta">Alta</option>
+            </select>
+          </div>
+
+          <div class="campo">
+            <label for="filtro-tipo">Tipo de ruta</label>
+            <select id="filtro-tipo">
+              <option value="">Todas (Fijas y Dinámicas)</option>
+              <option value="fija">Fija</option>
+              <option value="dinamica">Dinámica</option>
+            </select>
+          </div>
+
+          <div class="flex-entre" style="margin-top:14px;">
+            <button id="btn-limpiar-filtros" class="btn">Limpiar</button>
+            <button id="btn-filtrar" class="btn btn-primario">Aplicar filtros</button>
+          </div>
+        </aside>
+
+        <div class="tarjeta">
+          <div class="flex-entre" style="margin-bottom:14px;">
+            <div>
+              <h2 style="margin:0;">Rutas Turísticas y Culturales</h2>
+              <span id="total-rutas" class="texto-suave">Cargando catálogo...</span>
+            </div>
+            <button id="btn-nueva-ruta-rapida" class="btn btn-primario">+ Nueva ruta</button>
+          </div>
+
+          <div class="tabla-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th class="ordenable" data-col="nombreRuta">Ruta ⇅</th>
+                  <th class="ordenable" data-col="nombreEstado">Origen ⇅</th>
+                  <th class="ordenable" data-col="tipoRuta">Tipo ⇅</th>
+                  <th class="ordenable" data-col="nivelDificultad">Dificultad ⇅</th>
+                  <th class="ordenable" data-col="duracionEstimada">Duración ⇅</th>
+                  <th>Categorías</th>
+                  <th>Calif.</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tabla-rutas-body"></tbody>
+            </table>
+          </div>
+
+          <div class="paginado">
+            <span id="info-paginado">Página 1</span>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <label for="select-tamano" style="margin:0;">Filas:</label>
+              <select id="select-tamano" style="width:auto; padding:4px 8px;">
+                <option value="5">5</option>
+                <option value="10">10</option>
+              </select>
+              <button id="btn-pag-ant" class="btn btn-pequeno">Anterior</button>
+              <button id="btn-pag-sig" class="btn btn-pequeno">Siguiente</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- VISTA 2: DETALLE DE RUTA PARA EL VISITANTE                            -->
+    <!-- ===================================================================== -->
+    <section id="vista-detalle" class="vista">
+      <div class="tarjeta">
+        <div class="flex-entre">
+          <div>
+            <button id="btn-volver-explorador" class="btn btn-pequeno" style="margin-bottom:8px;">← Volver al explorador</button>
+            <h2 id="det-titulo" style="font-size:1.35rem; margin-bottom:6px;">Caracas Colonial</h2>
+            <div id="det-badges" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button id="btn-toggle-credencial" class="btn">Adquirir credencial</button>
+            <button id="btn-toggle-recorrido" class="btn btn-primario">▶ Registrar recorrido</button>
+          </div>
+        </div>
+
+        <!-- Formulario desplegable: Registrar recorrido -->
+        <div id="panel-recorrido" class="tarjeta" style="display:none; margin-top:14px; background:#f9fafb;">
+          <h3>Registrar recorrido de la ruta</h3>
+          <p class="texto-suave">Completar el recorrido habilita al visitante para publicar una reseña verificada.</p>
+          <form id="form-recorrido" class="grid-form">
+            <div>
+              <label>Visitante</label>
+              <select id="rec-visitante"></select>
+            </div>
+            <div>
+              <label>Fecha de realización</label>
+              <input id="rec-fecha" type="date" required />
+            </div>
+            <div>
+              <label>Estado del recorrido</label>
+              <select id="rec-estado">
+                <option value="completado">Completado</option>
+                <option value="enCurso">En curso</option>
+              </select>
+            </div>
+            <div style="display:flex; align-items:end;">
+              <button type="submit" class="btn btn-primario" style="width:100%;">Guardar recorrido</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Formulario desplegable: Adquirir credencial digital -->
+        <div id="panel-credencial" class="tarjeta" style="display:none; margin-top:14px; background:#f9fafb;">
+          <h3>Adquirir credencial digital de acceso</h3>
+          <form id="form-credencial">
+            <div class="grid-form">
+              <div>
+                <label>Código de verificación</label>
+                <input id="cred-codigo-nuevo" type="text" required />
+              </div>
+              <div>
+                <label>Visitante</label>
+                <select id="cred-visitante"></select>
+              </div>
+              <div>
+                <label>Tipo de reserva</label>
+                <select id="cred-tipo-destino">
+                  <option value="servicio">Servicio comercial</option>
+                  <option value="hito">Hito turístico pagado</option>
+                </select>
+              </div>
+              <div id="grupo-cred-servicio">
+                <label>Comercio (RIF)</label>
+                <select id="cred-rif"></select>
+              </div>
+              <div id="grupo-cred-servicio-nombre">
+                <label>Nombre del servicio</label>
+                <input id="cred-servicio-nombre" type="text" value="Almuerzo Mantuanos" />
+              </div>
+              <div id="grupo-cred-hito" style="display:none;">
+                <label>Hito pagado (sin libre acceso)</label>
+                <select id="cred-hito"></select>
+              </div>
+              <div>
+                <label>Fecha programada</label>
+                <input id="cred-fecha" type="date" required />
+              </div>
+              <div>
+                <label>Hora programada</label>
+                <input id="cred-hora" type="time" value="11:00" required />
+              </div>
+              <div>
+                <label>Rango inicio autorizado</label>
+                <input id="cred-inicio" type="time" value="09:00" required />
+              </div>
+              <div>
+                <label>Rango fin autorizado</label>
+                <input id="cred-fin" type="time" value="17:00" required />
+              </div>
+              <div>
+                <label>Beneficiarios</label>
+                <input id="cred-beneficiarios" type="number" min="1" value="2" required />
+              </div>
+              <div>
+                <label>Monto abonado ($)</label>
+                <input id="cred-monto" type="number" step="0.01" min="0" value="18.00" required />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primario">Emitir credencial digital</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Fila 1: Itinerario paso a paso + Guías disponibles -->
+      <div class="grid-2">
+        <div class="tarjeta">
+          <h3>Itinerario paso a paso</h3>
+          <div class="tabla-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Tipo</th>
+                  <th>Punto del recorrido</th>
+                  <th>Vía / Transporte</th>
+                  <th>Llegada</th>
+                </tr>
+              </thead>
+              <tbody id="det-itinerario-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="tarjeta">
+          <h3>Guías certificados disponibles</h3>
+          <div id="det-guias-body"></div>
+        </div>
+      </div>
+
+      <!-- Fila 2: Servicios en la ruta + Experiencias vigentes -->
+      <div class="grid-2">
+        <div class="tarjeta">
+          <div class="flex-entre" style="margin-bottom:10px;">
+            <h3 style="margin:0;">Servicios en la ruta</h3>
+            <select id="det-servicios-tipologia" style="width:auto;">
+              <option value="">Todas las tipologías</option>
+              <option value="Gastronomico">Gastronómico</option>
+              <option value="Alojamiento">Alojamiento</option>
+              <option value="Transporte">Transporte</option>
+            </select>
+          </div>
+          <div class="tabla-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Servicio</th>
+                  <th>Comercio</th>
+                  <th>Tipología</th>
+                  <th>Precio</th>
+                </tr>
+              </thead>
+              <tbody id="det-servicios-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="tarjeta">
+          <h3>Experiencias promocionales vigentes</h3>
+          <div id="det-experiencias-body"></div>
+        </div>
+      </div>
+
+      <!-- Fila 3: Valoraciones y reseñas verificadas -->
+      <div class="tarjeta">
+        <div class="flex-entre">
+          <div>
+            <h3 style="margin:0;">Valoraciones y seguridad percibida</h3>
+            <span id="det-resumen-eval" class="texto-suave"></span>
+          </div>
+          <button id="btn-toggle-evaluar" class="btn btn-primario">Evaluar ruta</button>
+        </div>
+
+        <div id="panel-evaluar" class="tarjeta" style="display:none; margin-top:14px; background:#f9fafb;">
+          <h3>Publicar reseña verificada</h3>
+          <form id="form-evaluar">
+            <div class="grid-form">
+              <div>
+                <label>Visitante evaluador</label>
+                <select id="eval-visitante"></select>
+              </div>
+              <div>
+                <label>Calificación (1 a 5)</label>
+                <select id="eval-calificacion">
+                  <option value="5">5 - Excelente</option>
+                  <option value="4">4 - Muy buena</option>
+                  <option value="3">3 - Regular</option>
+                  <option value="2">2 - Deficiente</option>
+                  <option value="1">1 - Mala</option>
+                </select>
+              </div>
+              <div>
+                <label>Índice de seguridad (1 a 5)</label>
+                <select id="eval-seguridad">
+                  <option value="5">5 - Muy segura</option>
+                  <option value="4">4 - Segura</option>
+                  <option value="3">3 - Moderada</option>
+                  <option value="2">2 - Poco segura</option>
+                  <option value="1">1 - Insegura</option>
+                </select>
+              </div>
+            </div>
+            <div class="campo">
+              <label>Opinión textual</label>
+              <textarea id="eval-opinion" rows="2" placeholder="Comparte tu experiencia en el recorrido..." required></textarea>
+            </div>
+            <button type="submit" class="btn btn-primario">Enviar evaluación</button>
+          </form>
+        </div>
+
+        <div id="det-evaluaciones-body" style="margin-top:14px;"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- VISTA 3: GESTION Y EDITOR DE RUTAS Y GUIAS                            -->
+    <!-- ===================================================================== -->
+    <section id="vista-editor" class="vista">
+      <div class="grid-2">
+        <div class="tarjeta">
+          <div class="flex-entre">
+            <h2 id="ed-titulo-vista">Crear nueva ruta</h2>
+            <button id="btn-limpiar-editor" class="btn btn-pequeno">Modo creación</button>
+          </div>
+
+          <div class="grid-form">
+            <div>
+              <label>Nombre de la ruta *</label>
+              <input id="ed-nombre" type="text" placeholder="Ej. Ruta del Casco Histórico" />
+            </div>
+            <div>
+              <label>Estado de origen *</label>
+              <select id="ed-estado"></select>
+            </div>
+            <div>
+              <label>Municipio de origen *</label>
+              <select id="ed-municipio"></select>
+            </div>
+            <div>
+              <label>Duración estimada (min) *</label>
+              <input id="ed-duracion" type="number" min="10" value="120" />
+            </div>
+            <div>
+              <label>Mejor horario de inicio *</label>
+              <input id="ed-horario" type="time" value="08:30" />
+            </div>
+            <div>
+              <label>Nivel de dificultad *</label>
+              <select id="ed-dificultad">
+                <option value="baja">Baja</option>
+                <option value="media">Media</option>
+                <option value="alta">Alta</option>
+              </select>
+            </div>
+            <div>
+              <label>Tipo de ruta *</label>
+              <select id="ed-tipo">
+                <option value="fija">Ruta Fija (Guía / Admin)</option>
+                <option value="dinamica">Ruta Dinámica (Visitante)</option>
+              </select>
+            </div>
+            <div>
+              <label>Categoría temática</label>
+              <select id="ed-categorias"></select>
+            </div>
+          </div>
+
+          <div id="grupo-ed-dinamica" class="grid-form" style="display:none; background:#f9fafb; padding:10px; border-radius:8px;">
+            <div>
+              <label>Visitante creador</label>
+              <select id="ed-visitante"></select>
+            </div>
+            <div>
+              <label>Preferencia de transporte</label>
+              <select id="ed-pref-transporte">
+                <option value="a pie">A pie</option>
+                <option value="transporte publico">Transporte público</option>
+                <option value="vehiculo particular">Vehículo particular</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="tarjeta">
+          <h2>Secuencia de pasos (Hitos y Paradas)</h2>
+          <div class="grid-form">
+            <div>
+              <label>Tipo de paso</label>
+              <select id="paso-tipo">
+                <option value="hito">Hito turístico</option>
+                <option value="parada">Parada de transporte</option>
+              </select>
+            </div>
+            <div id="grupo-paso-hito">
+              <label>Seleccionar Hito</label>
+              <select id="paso-hito"></select>
+            </div>
+            <div id="grupo-paso-parada" style="display:none;">
+              <label>Seleccionar Parada</label>
+              <select id="paso-parada"></select>
+            </div>
+            <div>
+              <label>Vía de acceso (paso 2+)</label>
+              <select id="paso-via"></select>
+            </div>
+            <div>
+              <label>Modo de transporte</label>
+              <select id="paso-modo">
+                <option value="a pie">A pie</option>
+                <option value="transporte publico">Transporte público</option>
+                <option value="vehiculo particular">Vehículo particular</option>
+              </select>
+            </div>
+            <div>
+              <label>Minutos desde anterior</label>
+              <input id="paso-minutos" type="number" min="0" value="10" />
+            </div>
+          </div>
+
+          <button id="btn-agregar-paso" type="button" class="btn">+ Agregar paso a la secuencia</button>
+
+          <div class="tabla-wrap" style="margin-top:12px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Punto</th>
+                  <th>Vía y modo</th>
+                  <th>Min</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="ed-pasos-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="tarjeta flex-entre">
+        <div id="ed-validacion-reglas" class="texto-suave"></div>
+        <div style="display:flex; gap:10px;">
+          <button id="btn-guardar-ruta" class="btn btn-primario">Guardar ruta</button>
+        </div>
+      </div>
+
+      <div class="tarjeta">
+        <div class="flex-entre">
+          <div>
+            <h3 style="margin:0;">Guías adscritos a la ruta</h3>
+            <span id="ed-ruta-guias-label" class="texto-suave"></span>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <select id="ed-select-guia" style="width:auto;"></select>
+            <button id="btn-adscribir-guia" class="btn btn-primario">+ Adscribir guía</button>
+          </div>
+        </div>
+        <div id="ed-guias-body" style="margin-top:12px;"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- VISTA 4: CREDENCIALES DIGITALES Y GESTION COMERCIAL                   -->
+    <!-- ===================================================================== -->
+    <section id="vista-comercial" class="vista">
+      <div class="grid-2">
+        <div class="tarjeta">
+          <h2>Validar y canjear credencial digital</h2>
+          <div class="campo">
+            <label for="val-codigo">Código de verificación</label>
+            <input id="val-codigo" type="text" value="RV-HOY1-9A2B" placeholder="Ej. RV-HOY1-9A2B" />
+          </div>
+          <div class="campo">
+            <label for="val-validador">Usuario que valida (Comercio o Guía)</label>
+            <select id="val-validador"></select>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button id="btn-validar-cred" class="btn btn-primario">Consultar / Validar</button>
+            <button type="button" class="btn btn-pequeno" onclick="document.getElementById('val-codigo').value='RV-HOY1-9A2B'">Ejemplo activa hoy</button>
+            <button type="button" class="btn btn-pequeno" onclick="document.getElementById('val-codigo').value='RV-4M9P-7W1Z'">Ejemplo ya canjeada</button>
+          </div>
+        </div>
+
+        <div class="tarjeta">
+          <h2>Resultado de verificación</h2>
+          <div id="val-resultado" class="texto-suave">
+            Ingresa un código de credencial y pulsa <strong>Consultar / Validar</strong> para verificar su estado y horario autorizado.
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="tarjeta">
+          <h3>Registrar servicio comercial</h3>
+          <form id="form-servicio">
+            <div class="grid-form">
+              <div>
+                <label>Comercio aliado</label>
+                <select id="serv-rif"></select>
+              </div>
+              <div>
+                <label>Nombre del servicio</label>
+                <input id="serv-nombre" type="text" placeholder="Ej. Menú Degustación" required />
+              </div>
+              <div>
+                <label>Tipología</label>
+                <select id="serv-tipologia">
+                  <option value="Gastronomico">Gastronómico</option>
+                  <option value="Alojamiento">Alojamiento</option>
+                  <option value="Transporte">Transporte</option>
+                </select>
+              </div>
+              <div>
+                <label>Precio ($)</label>
+                <input id="serv-precio" type="number" step="0.01" min="0" value="15.00" required />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primario">Registrar servicio</button>
+          </form>
+        </div>
+
+        <div class="tarjeta">
+          <h3>Crear experiencia promocional</h3>
+          <form id="form-experiencia">
+            <div class="grid-form">
+              <div>
+                <label>Título de la experiencia</label>
+                <input id="exp-titulo" type="text" placeholder="Ej. Tour y Café Colonial" required />
+              </div>
+              <div>
+                <label>Ruta vinculada</label>
+                <select id="exp-ruta"></select>
+              </div>
+              <div>
+                <label>Comercio aliado</label>
+                <select id="exp-rif"></select>
+              </div>
+              <div>
+                <label>Guía director</label>
+                <select id="exp-guia"></select>
+              </div>
+              <div>
+                <label>Fecha activación</label>
+                <input id="exp-activacion" type="date" required />
+              </div>
+              <div>
+                <label>Fecha vencimiento</label>
+                <input id="exp-vencimiento" type="date" required />
+              </div>
+              <div>
+                <label>Precio total ($)</label>
+                <input id="exp-precio" type="number" step="0.01" min="0" value="35.00" required />
+              </div>
+              <div>
+                <label>Descuento (%)</label>
+                <input id="exp-descuento" type="number" min="0" max="100" value="15" required />
+              </div>
+              <div>
+                <label>Cupo máximo</label>
+                <input id="exp-cupo" type="number" min="1" value="12" required />
+              </div>
+              <div>
+                <label>Código promocional</label>
+                <input id="exp-codigo" type="text" placeholder="PROMO15" />
+              </div>
+            </div>
+            <div class="campo">
+              <label>Descripción del paquete</label>
+              <input id="exp-descripcion" type="text" placeholder="Incluye guiado histórico y refrigerio..." required />
+            </div>
+            <button type="submit" class="btn btn-primario">Publicar experiencia</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="tarjeta">
+        <h3>Experiencias promocionales vigentes</h3>
+        <div id="com-experiencias-body"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- VISTA 5: REPORTES — RANKING DE RUTAS POR CALIDAD Y SEGURIDAD          -->
+    <!-- ===================================================================== -->
+    <section id="vista-reportes" class="vista">
+      <div class="tarjeta">
+        <div class="flex-entre" style="margin-bottom:14px;">
+          <div>
+            <span class="texto-suave">Reportes · Desempeño y calidad</span>
+            <h2 style="margin:2px 0 0; font-size:1.3rem;">Ranking de rutas por calidad y seguridad</h2>
+          </div>
+          <button id="btn-exportar-csv" class="btn">↓ Exportar Excel / CSV</button>
+        </div>
+
+        <div class="grid-form" style="align-items:end;">
+          <div>
+            <label for="rep-estado">Estado</label>
+            <select id="rep-estado">
+              <option value="">Todos</option>
+            </select>
+          </div>
+          <div>
+            <label for="rep-categoria">Categoría temática</label>
+            <select id="rep-categoria">
+              <option value="">Todas</option>
+            </select>
+          </div>
+          <div>
+            <label for="rep-min-eval">Mínimo de evaluaciones</label>
+            <input id="rep-min-eval" type="number" min="0" value="0" />
+          </div>
+          <div>
+            <button id="btn-generar-rep04" class="btn btn-primario">Generar reporte</button>
+          </div>
+        </div>
+
+        <div class="tabla-wrap" style="margin-top:14px;">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Ruta</th>
+                <th>Origen</th>
+                <th>Tipo</th>
+                <th>Evaluaciones</th>
+                <th>Calificación</th>
+                <th>Seguridad</th>
+                <th>Recorridos</th>
+              </tr>
+            </thead>
+            <tbody id="rep04-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="js/app.js"></script>
+  <script type="module" src="bloque1/principal.js"></script>
+</body>
+</html>
