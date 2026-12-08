@@ -12,6 +12,7 @@
 | 6 | Datos de prueba de usuarios y de los bloques 1 y 2 | — |
 | 7 | **`datosPruebaTransporte.sql`** | 6 (hitos, visitantes, guías, instituciones) |
 | 8 | **`seguridadTransporte.sql`** | todo lo anterior |
+| 9 | **`funcionesWebTransporte.sql`** | 8 (lista de usuarios por rol para la web) |
 | — | `pruebasTransporte.sql` | opcional: demuestra cada regla y deshace todo al final |
 
 Supabase trae `pgcrypto` activado. **No** activar PostGIS: todo el cálculo espacial usa números decimales.
@@ -67,6 +68,26 @@ Sigue el mismo patrón que `backend-bloque2`: supabase-js con la llave anon, le�
 | `incidencias.js` | Reporte, listado, edición, confirmación, prórroga y cierre |
 | `reportes.js` | Reportes del observatorio |
 | `prueba.js` | Prueba rápida (`npm install` y luego `node prueba.js`) |
+
+## Web (`frontend-bloque2/bloque3/`)
+
+Mismo patrón que el bloque 1: `principal.js` coloca el menú y las pantallas de `bloque3.html` dentro de la página principal. Se carga con `<script type="module" src="bloque3/principal.js"></script>` en el `index.html`.
+
+| Archivo | Contenido |
+|---|---|
+| `principal.js` | Punto de entrada: estilos, menú, pantallas y carga de datos al entrar |
+| `bloque3.html` / `bloque3.css` | Pantallas y estilos del bloque |
+| `apiBloque3.js` | Llamadas a las funciones `sp_`/`fn_` de la base |
+| `sesion.js` | Rol (selector de la página) y usuario con el que se trabaja (`p_id_usuario`) |
+| `tablaServidor.js` | Tabla con buscador, orden y paginado hechos en la base (`fn_listar_*`) |
+| `vias.js` | CRUD de vías, modos y tramos, con ficha de la vía |
+| `paradas.js` | CRUD de paradas, vías, horarios y equipamiento, con hitos cercanos |
+| `incidencias.js` | Reportar, editar, retirar, confirmar, prorrogar y cerrar; incidencias vencidas |
+| `consultaRuta.js` | Consulta 6: paradas a lo largo de una ruta |
+| `reportes.js` | Reportes nativos: incidencias por vía y paradas por modalidad (con PDF) |
+| `utilidadesB3.js` | Formatos de fechas, estados, tramos y horarios |
+
+Usa de la carpeta `bloque1/` la tabla con paginado en el navegador (`tabla.js`), la ventana de formularios (`formulario.js`) y las utilidades.
 
 ## Seguridad
 

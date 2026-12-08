@@ -1,4 +1,4 @@
-/* Estilos extra del bloque 3 (reportes de transporte).
+/* Estilos extra del bloque 3 (transporte, vias e incidencias).
    Solo agrega clases nuevas, usa las de styles.css para todo lo demas. */
 
 .b3 table { font-size: 0.84rem; }
@@ -9,6 +9,22 @@
 .encabezado-reporte { align-items: flex-start; gap: 12px; flex-wrap: wrap; }
 .encabezado-reporte .texto-suave { display: block; }
 .botones-reporte { display: flex; gap: 8px; }
+
+/* en pantallas del bloque 3 se muestra la nota de rol propia en vez del aviso general */
+body.bloque3 #banner-rol { display: none; }
+
+/* barra con el rol y el usuario con el que se trabaja */
+.barra-usuario-b3 { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; }
+.barra-usuario-b3 label { margin: 0; display: flex; gap: 6px; align-items: center; white-space: nowrap; }
+.barra-usuario-b3 select { width: auto; padding: 4px 8px; }
+
+/* botones que solo ven algunos roles */
+.solo-gestiona-b3, .solo-reporta-b3 { display: none; }
+body.b3-gestiona .solo-gestiona-b3 { display: inline-block; }
+body.b3-reporta .solo-reporta-b3 { display: inline-block; }
+.b3 .btn-pequeno { white-space: nowrap; }
+.b3 > .tarjeta { margin-bottom: 16px; }
+.lista-b3 { margin: 0; padding-left: 18px; font-size: 0.88rem; line-height: 1.8; }
 
 /* tarjetas con los totales */
 .resumen-b3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 16px; }
@@ -38,6 +54,10 @@
 .etiqueta-estado.habilitada { background: #dcfce7; color: #166534; }
 .etiqueta-estado.restringida, .etiqueta-estado.cierreParcial { background: #fef3c7; color: #92400e; }
 .etiqueta-estado.cierreTotal, .etiqueta-estado.cerradaPermanentemente { background: #fee2e2; color: #991b1b; }
+.etiqueta-estado.activa, .etiqueta-estado.resuelto, .etiqueta-estado.bajo { background: #dcfce7; color: #166534; }
+.etiqueta-estado.enMantenimiento, .etiqueta-estado.preliminar, .etiqueta-estado.medio, .etiqueta-estado.activo { background: #fef3c7; color: #92400e; }
+.etiqueta-estado.fueraDeServicio, .etiqueta-estado.critico { background: #fee2e2; color: #991b1b; }
+.etiqueta-estado.confirmado { background: #dbeafe; color: #1e40af; }
 
 .tabla-impresion { width: 100%; border-collapse: collapse; }
 .tabla-impresion tfoot td { font-weight: 700; border-top: 2px solid #374151; }

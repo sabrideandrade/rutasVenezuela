@@ -1,10 +1,84 @@
-<!-- Pantallas del bloque 3. principal.js las coloca dentro de la pagina principal -->
+<!-- Pantallas del bloque 3 (transporte, vias e incidencias). principal.js las coloca dentro de la pagina principal -->
 
 <div data-destino="menu">
+  <button type="button" data-vista="vista-vias">Vías</button>
+  <button type="button" data-vista="vista-paradas">Paradas</button>
+  <button type="button" data-vista="vista-incidencias">Incidencias</button>
+  <button type="button" data-vista="vista-consulta-ruta">Paradas por ruta</button>
   <button type="button" data-vista="vista-reportes-transporte">Reportes de transporte</button>
 </div>
 
 <div data-destino="main">
+
+  <section id="vista-vias" class="vista b3">
+    <div class="alerta alerta-info barra-usuario-b3">
+      <span class="nota-rol-b3"></span>
+      <label>Usuario: <select class="b3-usuario"></select></label>
+    </div>
+    <div class="tarjeta">
+      <div class="flex-entre" style="margin-bottom:14px;">
+        <div>
+          <h2 style="margin:0;">Vías</h2>
+          <span class="texto-suave">Vías con sus tramos, modos de recorrido y estado</span>
+        </div>
+        <button id="btn-nueva-via" class="btn btn-primario solo-gestiona-b3" type="button">+ Nueva vía</button>
+      </div>
+      <div id="tabla-vias"></div>
+    </div>
+    <div id="ficha-via" class="tarjeta" style="display:none;"></div>
+  </section>
+
+  <section id="vista-paradas" class="vista b3">
+    <div class="alerta alerta-info barra-usuario-b3">
+      <span class="nota-rol-b3"></span>
+      <label>Usuario: <select class="b3-usuario"></select></label>
+    </div>
+    <div class="tarjeta">
+      <div class="flex-entre" style="margin-bottom:14px;">
+        <div>
+          <h2 style="margin:0;">Paradas de transporte</h2>
+          <span class="texto-suave">Paradas con sus vías, horarios, equipamiento y hitos cercanos</span>
+        </div>
+        <button id="btn-nueva-parada" class="btn btn-primario solo-gestiona-b3" type="button">+ Nueva parada</button>
+      </div>
+      <div id="tabla-paradas"></div>
+    </div>
+    <div id="ficha-parada" class="tarjeta" style="display:none;"></div>
+  </section>
+
+  <section id="vista-incidencias" class="vista b3">
+    <div class="alerta alerta-info barra-usuario-b3">
+      <span class="nota-rol-b3"></span>
+      <label>Usuario: <select class="b3-usuario"></select></label>
+    </div>
+    <div class="tarjeta">
+      <div class="flex-entre" style="margin-bottom:14px;">
+        <div>
+          <h2 style="margin:0;">Incidencias</h2>
+          <span class="texto-suave">Reportes sobre tramos de vías y hitos. Visitantes y guías ven las confirmadas y las suyas.</span>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button id="btn-vencidas" class="btn solo-gestiona-b3" type="button">Ver vencidas</button>
+          <button id="btn-reportar-incidencia" class="btn btn-primario solo-reporta-b3" type="button">+ Reportar incidencia</button>
+        </div>
+      </div>
+      <div id="tabla-incidencias"></div>
+    </div>
+    <div id="ficha-incidencia" class="tarjeta" style="display:none;"></div>
+  </section>
+
+  <section id="vista-consulta-ruta" class="vista b3">
+    <div class="tarjeta">
+      <h2 style="margin:0;">Paradas a lo largo de una ruta</h2>
+      <span class="texto-suave">Paradas que son etapa de la ruta o están cerca de sus hitos, y si sus vías están operativas sin incidencias</span>
+      <div class="barra-tabla" style="margin-top:14px;">
+        <select id="cr-ruta" style="max-width:420px;"></select>
+        <button id="cr-consultar" class="btn btn-primario" type="button">Consultar</button>
+      </div>
+      <p id="cr-resumen" class="texto-suave"></p>
+      <div id="tabla-consulta-ruta"></div>
+    </div>
+  </section>
 
   <section id="vista-reportes-transporte" class="vista b3">
 

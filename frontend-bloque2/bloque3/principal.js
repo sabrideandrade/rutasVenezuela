@@ -4,7 +4,7 @@
 
 const carpeta = new URL('./', import.meta.url);
 
-const pantallas = ['vista-reportes-transporte'];
+const pantallas = ['vista-vias', 'vista-paradas', 'vista-incidencias', 'vista-consulta-ruta', 'vista-reportes-transporte'];
 
 function agregarEstilos() {
   const enlace = document.createElement('link');
@@ -45,22 +45,59 @@ function mostrarVista(id, alEntrar) {
   if (alEntrar[id]) alEntrar[id]();
 }
 
+// cuando esta abierta una pantalla del bloque 3 se oculta el aviso general de rol
+function vigilarPantallaActiva() {
+  const secciones = pantallas.map(function (id) { return document.getElementById(id); });
+  const actualizar = function () {
+    const alguna = secciones.some(function (s) { return s.classList.contains('activa'); });
+    document.body.classList.toggle('bloque3', alguna);
+  };
+  const observador = new MutationObserver(actualizar);
+  secciones.forEach(function (s) {
+    observador.observe(s, { attributes: true, attributeFilter: ['class'] });
+  });
+  actualizar();
+}
+
 async function iniciar() {
   agregarEstilos();
   await colocarPantallas();
 
+  const sesion = await import('./sesion.js');
+  const vias = await import('./vias.js');
+  const paradas = await import('./paradas.js');
+  const incidencias = await import('./incidencias.js');
+  const consultaRuta = await import('./consultaRuta.js');
   const reportes = await import('./reportes.js');
+
+  vias.iniciarVias();
+  paradas.iniciarParadas();
+  incidencias.iniciarIncidencias();
+  consultaRuta.iniciarConsultaRuta();
   reportes.iniciarReportes();
 
   // al entrar a cada pantalla se vuelven a pedir los datos, por si cambiaron
   const alEntrar = {
+    'vista-vias': vias.cargarVias,
+    'vista-paradas': paradas.cargarParadas,
+    'vista-incidencias': incidencias.cargarIncidencias,
+    'vista-consulta-ruta': consultaRuta.cargarRutas,
     'vista-reportes-transporte': reportes.cargarReportes
   };
+
+  // al cambiar de rol o de usuario se recarga la pantalla abierta (las acciones dependen del usuario)
+  sesion.alCambiarUsuario(function () {
+    const abierta = pantallas.find(function (id) { return document.getElementById(id).classList.contains('activa'); });
+    if (abierta && alEntrar[abierta]) alEntrar[abierta]();
+  });
+  await sesion.iniciarSesion();
 
   pantallas.forEach(function (id) {
     const boton = document.querySelector('.menu button[data-vista="' + id + '"]');
     boton.addEventListener('click', function () { mostrarVista(id, alEntrar); });
   });
+
+  vigilarPantallaActiva();
 }
 
 iniciar().catch(function (error) {
