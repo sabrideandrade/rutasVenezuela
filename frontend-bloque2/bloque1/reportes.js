@@ -16,9 +16,9 @@ const URL_XLSX = 'https://esm.sh/xlsx@0.18.5';
 
 const nombreRol = {
   visitante: 'Visitante',
-  guia: 'Guía',
+  guia: 'GuÃ­a',
   comercio: 'Comercio',
-  institucion: 'Institución',
+  institucion: 'InstituciÃ³n',
   administrador: 'Administrador'
 };
 
@@ -90,16 +90,15 @@ function sumar(filas, clave) {
 const reportes = [
   {
     id: 'ranking',
-    codigo: 'P08 / HU-79-R',
     titulo: 'Ranking de rutas por calidad y seguridad',
-    descripcion: 'Ordena las rutas por su calificación y su índice de seguridad promedio, con el número de evaluaciones y de recorridos completados. Sirve para saber qué rutas funcionan mejor y cuáles hay que revisar.',
+    descripcion: 'Ordena las rutas por su calificaciÃ³n y su Ã­ndice de seguridad promedio, con el nÃºmero de evaluaciones y de recorridos completados. Sirve para saber quÃ© rutas funcionan mejor y cuÃ¡les hay que revisar.',
     roles: ['institucion', 'administrador'],
     funcion: 'fn_ranking_rutas',
     script: 'bloque2/funcionesReportesBloque2.sql',
     filtros: [
       { id: 'estado', etiqueta: 'Estado', tipo: 'estado' },
-      { id: 'categoria', etiqueta: 'Categoría', tipo: 'categoria' },
-      { id: 'minEval', etiqueta: 'Mínimo de evaluaciones', tipo: 'numero', valor: 0 }
+      { id: 'categoria', etiqueta: 'CategorÃ­a', tipo: 'categoria' },
+      { id: 'minEval', etiqueta: 'MÃ­nimo de evaluaciones', tipo: 'numero', valor: 0 }
     ],
     consultar: function (v) {
       return llamarFuncion('fn_ranking_rutas', {
@@ -119,7 +118,7 @@ const reportes = [
       { clave: 'tipoRuta', titulo: 'Tipo', tipo: 'texto' },
       { clave: 'nivelDificultad', titulo: 'Dificultad', tipo: 'texto' },
       { clave: 'cantidadEvaluaciones', titulo: 'Evaluaciones', tipo: 'entero' },
-      { clave: 'promedioCalificacion', titulo: 'Calificación', tipo: 'decimal' },
+      { clave: 'promedioCalificacion', titulo: 'CalificaciÃ³n', tipo: 'decimal' },
       { clave: 'promedioSeguridad', titulo: 'Seguridad', tipo: 'decimal' },
       { clave: 'recorridosCompletados', titulo: 'Recorridos completados', tipo: 'entero' }
     ],
@@ -133,15 +132,14 @@ const reportes = [
   },
   {
     id: 'conservacion',
-    codigo: 'P07 / HU-78-R',
-    titulo: 'Estado de conservación del patrimonio',
-    descripcion: 'Muestra cada hito con sus categorías, su estado operativo y de conservación, las incidencias activas por severidad, la fecha de la última incidencia y la calificación promedio. Los hitos con más incidencias críticas salen primero.',
+    titulo: 'Estado de conservaciÃ³n del patrimonio',
+    descripcion: 'Muestra cada hito con sus categorÃ­as, su estado operativo y de conservaciÃ³n, las incidencias activas por severidad, la fecha de la Ãºltima incidencia y la calificaciÃ³n promedio. Los hitos con mÃ¡s incidencias crÃ­ticas salen primero.',
     roles: ['institucion', 'administrador'],
     funcion: 'reporteConservacionHitos',
     script: 'sql/funcionesReportes.sql',
     filtros: [
       { id: 'estado', etiqueta: 'Estado', tipo: 'estado' },
-      { id: 'categoria', etiqueta: 'Categoría', tipo: 'categoria' },
+      { id: 'categoria', etiqueta: 'CategorÃ­a', tipo: 'categoria' },
       { id: 'operativo', etiqueta: 'Estado operativo', tipo: 'lista', opciones: [{ valor: '', texto: 'Todos' }].concat(estadosOperativos.map(function (o) { return { valor: o, texto: o }; })) }
     ],
     consultar: function (v) {
@@ -155,15 +153,15 @@ const reportes = [
       { clave: 'nombreHito', titulo: 'Hito', tipo: 'texto' },
       { clave: 'nombreEstado', titulo: 'Estado', tipo: 'texto' },
       { clave: 'nombreMunicipio', titulo: 'Municipio', tipo: 'texto' },
-      { clave: 'categorias', titulo: 'Categorías', tipo: 'texto' },
+      { clave: 'categorias', titulo: 'CategorÃ­as', tipo: 'texto' },
       { clave: 'estadoOperativo', titulo: 'Operativo', tipo: 'texto' },
-      { clave: 'estadoConservacion', titulo: 'Conservación', tipo: 'texto' },
-      { clave: 'incidenciasCriticas', titulo: 'Críticas', tipo: 'entero', destacar: function (f) { return Number(f.incidenciasCriticas) > 0; } },
+      { clave: 'estadoConservacion', titulo: 'ConservaciÃ³n', tipo: 'texto' },
+      { clave: 'incidenciasCriticas', titulo: 'CrÃ­ticas', tipo: 'entero', destacar: function (f) { return Number(f.incidenciasCriticas) > 0; } },
       { clave: 'incidenciasMedias', titulo: 'Medias', tipo: 'entero' },
       { clave: 'incidenciasBajas', titulo: 'Bajas', tipo: 'entero' },
-      { clave: 'ultimaIncidencia', titulo: 'Última incidencia', tipo: 'fecha' },
+      { clave: 'ultimaIncidencia', titulo: 'Ãšltima incidencia', tipo: 'fecha' },
       { clave: 'cantidadEvaluaciones', titulo: 'Evaluaciones', tipo: 'entero' },
-      { clave: 'promedioCalificacion', titulo: 'Calificación', tipo: 'decimal' }
+      { clave: 'promedioCalificacion', titulo: 'CalificaciÃ³n', tipo: 'decimal' }
     ],
     resumen: function (filas) {
       const conIncidencias = filas.filter(function (f) {
@@ -172,7 +170,7 @@ const reportes = [
       return [
         ['Hitos', filas.length],
         ['Hitos con incidencias activas', conIncidencias],
-        ['Incidencias críticas', sumar(filas, 'incidenciasCriticas')],
+        ['Incidencias crÃ­ticas', sumar(filas, 'incidenciasCriticas')],
         ['Incidencias medias', sumar(filas, 'incidenciasMedias')],
         ['Incidencias bajas', sumar(filas, 'incidenciasBajas')]
       ];
@@ -180,9 +178,8 @@ const reportes = [
   },
   {
     id: 'hitosEstado',
-    codigo: 'Bloque 1',
-    titulo: 'Hitos turísticos por estado',
-    descripcion: 'Resume cuántos hitos hay en cada estado, cuántos son de libre acceso o con horario, cuántos están disponibles y cuántas actividades culturales y puntos de anclaje tienen.',
+    titulo: 'Hitos turÃ­sticos por estado',
+    descripcion: 'Resume cuÃ¡ntos hitos hay en cada estado, cuÃ¡ntos son de libre acceso o con horario, cuÃ¡ntos estÃ¡n disponibles y cuÃ¡ntas actividades culturales y puntos de anclaje tienen.',
     roles: ['institucion', 'administrador'],
     funcion: 'reporteHitosPorEstado',
     script: 'sql/funcionesReportes.sql',
@@ -213,9 +210,8 @@ const reportes = [
   },
   {
     id: 'popularidad',
-    codigo: 'HU-77-R',
-    titulo: 'Popularidad de las categorías',
-    descripcion: 'Compara las categorías de hitos por número de visitas y por calificación promedio de las evaluaciones. Sirve para saber qué tipos de lugares atraen más a los visitantes.',
+    titulo: 'Popularidad de las categorÃ­as',
+    descripcion: 'Compara las categorÃ­as de hitos por nÃºmero de visitas y por calificaciÃ³n promedio de las evaluaciones. Sirve para saber quÃ© tipos de lugares atraen mÃ¡s a los visitantes.',
     roles: ['administrador'],
     funcion: 'reportePopularidadCategorias',
     script: 'sql/funcionesReportes.sql',
@@ -224,15 +220,15 @@ const reportes = [
       return llamarFuncion('reportePopularidadCategorias', {});
     },
     columnas: [
-      { clave: 'nombreCategoria', titulo: 'Categoría', tipo: 'texto' },
+      { clave: 'nombreCategoria', titulo: 'CategorÃ­a', tipo: 'texto' },
       { clave: 'cantidadHitos', titulo: 'Hitos', tipo: 'entero' },
       { clave: 'totalVisitas', titulo: 'Visitas', tipo: 'entero' },
       { clave: 'cantidadEvaluaciones', titulo: 'Evaluaciones', tipo: 'entero' },
-      { clave: 'promedioCalificacion', titulo: 'Calificación promedio', tipo: 'decimal' }
+      { clave: 'promedioCalificacion', titulo: 'CalificaciÃ³n promedio', tipo: 'decimal' }
     ],
     resumen: function (filas) {
       return [
-        ['Categorías', filas.length],
+        ['CategorÃ­as', filas.length],
         ['Visitas', sumar(filas, 'totalVisitas')],
         ['Evaluaciones', sumar(filas, 'cantidadEvaluaciones')]
       ];
@@ -240,16 +236,15 @@ const reportes = [
   },
   {
     id: 'demografia',
-    codigo: 'HU-77-R',
-    titulo: 'Demografía de los visitantes',
-    descripcion: 'Muestra de qué países vienen los visitantes registrados y cuál es su idioma nativo, con la cantidad y el porcentaje de cada uno.',
+    titulo: 'DemografÃ­a de los visitantes',
+    descripcion: 'Muestra de quÃ© paÃ­ses vienen los visitantes registrados y cuÃ¡l es su idioma nativo, con la cantidad y el porcentaje de cada uno.',
     roles: ['administrador'],
     funcion: 'reporteDemografiaVisitantes',
     script: 'sql/funcionesReportes.sql',
     filtros: [
       { id: 'dimension', etiqueta: 'Mostrar', tipo: 'lista', opciones: [
-        { valor: '', texto: 'País de origen e idioma nativo' },
-        { valor: 'pais', texto: 'Solo país de origen' },
+        { valor: '', texto: 'PaÃ­s de origen e idioma nativo' },
+        { valor: 'pais', texto: 'Solo paÃ­s de origen' },
         { valor: 'idioma', texto: 'Solo idioma nativo' }
       ] }
     ],
@@ -257,7 +252,7 @@ const reportes = [
       return llamarFuncion('reporteDemografiaVisitantes', { pdimension: v.dimension || null });
     },
     columnas: [
-      { clave: 'tipoDimension', titulo: 'Dato', tipo: 'texto', valor: function (f) { return f.tipoDimension === 'pais' ? 'País de origen' : 'Idioma nativo'; } },
+      { clave: 'tipoDimension', titulo: 'Dato', tipo: 'texto', valor: function (f) { return f.tipoDimension === 'pais' ? 'PaÃ­s de origen' : 'Idioma nativo'; } },
       { clave: 'valor', titulo: 'Valor', tipo: 'texto' },
       { clave: 'cantidadVisitantes', titulo: 'Visitantes', tipo: 'entero' },
       { clave: 'porcentaje', titulo: 'Porcentaje', tipo: 'porcentaje' }
@@ -267,7 +262,7 @@ const reportes = [
       const idiomas = filas.filter(function (f) { return f.tipoDimension === 'idioma'; });
       return [
         ['Visitantes', paises.length ? sumar(paises, 'cantidadVisitantes') : sumar(idiomas, 'cantidadVisitantes')],
-        ['Países distintos', paises.length],
+        ['PaÃ­ses distintos', paises.length],
         ['Idiomas distintos', idiomas.length]
       ];
     }
@@ -298,7 +293,7 @@ function construirInterfaz(seccion) {
   raiz.innerHTML = '<div class="tarjeta">'
     + '<div class="flex-entre">'
     + '<div><h2 style="margin:0;">Centro de reportes</h2>'
-    + '<span class="texto-suave">Genera cada reporte y descárgalo en PDF o en Excel</span></div>'
+    + '<span class="texto-suave">Genera cada reporte y descÃ¡rgalo en PDF o en Excel</span></div>'
     + '</div>'
     + '<div id="rpt-sinacceso" class="alerta alerta-info" style="display:none; margin-top:14px;"></div>'
     + '<div id="rpt-controles" style="margin-top:14px;">'
@@ -334,7 +329,7 @@ function opcionesDeFiltro(filtro) {
     return [{ valor: '', texto: 'Todos los estados' }].concat(estado.catalogos.estados.map(function (e) { return { valor: e, texto: e }; }));
   }
   if (filtro.tipo === 'categoria') {
-    return [{ valor: '', texto: 'Todas las categorías' }].concat(estado.catalogos.categorias.map(function (c) { return { valor: c, texto: c }; }));
+    return [{ valor: '', texto: 'Todas las categorÃ­as' }].concat(estado.catalogos.categorias.map(function (c) { return { valor: c, texto: c }; }));
   }
   return filtro.opciones || [];
 }
@@ -395,7 +390,7 @@ function actualizarPorRol() {
   const controles = el('rpt-controles');
 
   if (!permitidos.length) {
-    aviso.textContent = 'El rol ' + (nombreRol[rolActual()] || rolActual()) + ' no tiene reportes asignados. Los reportes están disponibles para los roles Institución y Administrador.';
+    aviso.textContent = 'El rol ' + (nombreRol[rolActual()] || rolActual()) + ' no tiene reportes asignados. Los reportes estÃ¡n disponibles para los roles InstituciÃ³n y Administrador.';
     aviso.style.display = 'block';
     controles.style.display = 'none';
     el('rpt-resultado').style.display = 'none';
@@ -407,7 +402,7 @@ function actualizarPorRol() {
 
   const selector = el('rpt-selector');
   selector.innerHTML = permitidos.map(function (r) {
-    return '<option value="' + esc(r.id) + '">' + esc(r.titulo) + ' (' + esc(r.codigo) + ')</option>';
+    return '<option value="' + esc(r.id) + '">' + esc(r.titulo) + '</option>';
   }).join('');
 
   if (!permitidos.some(function (r) { return r.id === estado.reporteId; })) {
@@ -429,7 +424,7 @@ function actualizarPorRol() {
 
 function textoDeError(reporte, mensaje) {
   if (/could not find the function|schema cache|does not exist/i.test(mensaje)) {
-    return 'Falta la función "' + reporte.funcion + '" en la base de datos. Ejecuta ' + reporte.script + ' en el SQL Editor de Supabase y vuelve a intentar.';
+    return 'Falta la funciÃ³n "' + reporte.funcion + '" en la base de datos. Ejecuta ' + reporte.script + ' en el SQL Editor de Supabase y vuelve a intentar.';
   }
   return mensaje;
 }
@@ -496,7 +491,7 @@ function dibujarResultado() {
   const filas = filasOrdenadas();
 
   el('rpt-titulo').textContent = r.reporte.titulo;
-  el('rpt-subtitulo').textContent = r.reporte.codigo + ' | Generado el ' + formatearFechaHora(r.generado) + ' | ' + r.descripcionFiltros;
+  el('rpt-subtitulo').textContent = 'Generado el ' + formatearFechaHora(r.generado) + ' | ' + r.descripcionFiltros;
 
   el('rpt-kpis').innerHTML = filas.length
     ? r.reporte.resumen(r.filas).map(function (k) {
@@ -505,8 +500,8 @@ function dibujarResultado() {
     : '';
 
   el('rpt-thead').innerHTML = '<tr>' + columnas.map(function (c) {
-    let flecha = ' ⇅';
-    if (estado.orden.clave === c.clave) flecha = estado.orden.dir > 0 ? ' ▲' : ' ▼';
+    let flecha = ' â‡…';
+    if (estado.orden.clave === c.clave) flecha = estado.orden.dir > 0 ? ' â–²' : ' â–¼';
     return '<th class="rpt-th' + (esNumerica(c) ? ' rpt-num' : '') + '" data-clave="' + esc(c.clave) + '">' + esc(c.titulo) + flecha + '</th>';
   }).join('') + '</tr>';
 
@@ -546,7 +541,6 @@ function datosParaExportar() {
   const filas = filasOrdenadas();
   return {
     titulo: r.reporte.titulo,
-    codigo: r.reporte.codigo,
     generado: formatearFechaHora(r.generado),
     rol: nombreRol[r.rol] || r.rol,
     filtros: r.descripcionFiltros,
@@ -599,7 +593,7 @@ async function descargarPdf() {
     doc.setFontSize(9);
     let y = 84;
     const lineas = [
-      'Reporte ' + d.codigo + '   |   Generado el ' + d.generado + '   |   Rol: ' + d.rol,
+      'Generado el ' + d.generado + '   |   Rol: ' + d.rol,
       'Filtros: ' + d.filtros
     ];
     if (d.kpis.length) {
@@ -635,14 +629,14 @@ async function descargarPdf() {
       doc.setFontSize(8);
       doc.setTextColor(107, 114, 128);
       doc.text('RutasVenezuela - ' + d.titulo, 36, alto - 20);
-      doc.text('Página ' + i + ' de ' + paginas, ancho - 36, alto - 20, { align: 'right' });
+      doc.text('PÃ¡gina ' + i + ' de ' + paginas, ancho - 36, alto - 20, { align: 'right' });
     }
 
     doc.save(nombre);
-    mostrarMensaje('Se descargó ' + nombre, 'ok');
+    mostrarMensaje('Se descargÃ³ ' + nombre, 'ok');
   } catch (error) {
     console.error(error);
-    mostrarMensaje('No se pudo cargar el generador de PDF (revisa tu conexión a internet). Se abrió la vista de impresión: elige "Guardar como PDF".', 'err');
+    mostrarMensaje('No se pudo cargar el generador de PDF (revisa tu conexiÃ³n a internet). Se abriÃ³ la vista de impresiÃ³n: elige "Guardar como PDF".', 'err');
     imprimirReporte(d);
   }
 }
@@ -657,7 +651,7 @@ async function descargarExcel() {
 
     const hojaDatos = [
       ['RutasVenezuela - ' + d.titulo],
-      ['Reporte ' + d.codigo + ' | Generado el ' + d.generado + ' | Rol: ' + d.rol],
+      ['Generado el ' + d.generado + ' | Rol: ' + d.rol],
       ['Filtros: ' + d.filtros],
       d.kpis.length ? [d.kpis.map(function (k) { return k[0] + ': ' + k[1]; }).join(' | ')] : [],
       [],
@@ -674,11 +668,11 @@ async function descargarExcel() {
     const libro = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(libro, hoja, 'Reporte');
     XLSX.writeFile(libro, nombre);
-    mostrarMensaje('Se descargó ' + nombre, 'ok');
+    mostrarMensaje('Se descargÃ³ ' + nombre, 'ok');
   } catch (error) {
     console.error(error);
     descargarCsv(d);
-    mostrarMensaje('No se pudo cargar el generador de Excel (revisa tu conexión a internet). Se descargó un archivo CSV, que Excel también abre.', 'err');
+    mostrarMensaje('No se pudo cargar el generador de Excel (revisa tu conexiÃ³n a internet). Se descargÃ³ un archivo CSV, que Excel tambiÃ©n abre.', 'err');
   }
 }
 
@@ -693,7 +687,7 @@ function descargarCsv(d) {
 function imprimirReporte(d) {
   const ventana = window.open('', '_blank');
   if (!ventana) {
-    mostrarMensaje('El navegador bloqueó la ventana de impresión. Permite las ventanas emergentes para este sitio.', 'err');
+    mostrarMensaje('El navegador bloqueÃ³ la ventana de impresiÃ³n. Permite las ventanas emergentes para este sitio.', 'err');
     return;
   }
   const encabezado = d.columnas.map(function (c) {
@@ -711,7 +705,7 @@ function imprimirReporte(d) {
     + 'th{background:#1f2937;color:#fff;text-align:left;padding:6px}td{padding:5px 6px;border-bottom:1px solid #e5e7eb}'
     + '.n{text-align:right}tr:nth-child(even) td{background:#f9fafb}</style></head><body>'
     + '<h1>RutasVenezuela - ' + esc(d.titulo) + '</h1>'
-    + '<p>Reporte ' + esc(d.codigo) + ' | Generado el ' + esc(d.generado) + ' | Rol: ' + esc(d.rol) + '</p>'
+    + '<p>Generado el ' + esc(d.generado) + ' | Rol: ' + esc(d.rol) + '</p>'
     + '<p>Filtros: ' + esc(d.filtros) + '</p>'
     + '<table><thead><tr>' + encabezado + '</tr></thead><tbody>' + cuerpo + '</tbody></table></body></html>');
   ventana.document.close();
