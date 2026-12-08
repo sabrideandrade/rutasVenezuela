@@ -1,0 +1,85 @@
+/* Estilos extra del bloque 3 (transporte, vias e incidencias).
+   Solo agrega clases nuevas, usa las de styles.css para todo lo demas. */
+
+.b3 table { font-size: 0.84rem; }
+.b3 th, .b3 td { padding: 9px 7px; vertical-align: middle; }
+.b3 h3 { font-size: 0.95rem; margin: 20px 0 10px; color: #374151; }
+
+.reporte-b3 { margin-bottom: 22px; }
+.encabezado-reporte { align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.encabezado-reporte .texto-suave { display: block; }
+.botones-reporte { display: flex; gap: 8px; }
+
+/* en pantallas del bloque 3 se muestra la nota de rol propia en vez del aviso general */
+body.bloque3 #banner-rol { display: none; }
+
+/* barra con el rol y el usuario con el que se trabaja */
+.barra-usuario-b3 { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; }
+.barra-usuario-b3 label { margin: 0; display: flex; gap: 6px; align-items: center; white-space: nowrap; }
+.barra-usuario-b3 select { width: auto; padding: 4px 8px; }
+
+/* botones que solo ven algunos roles */
+.solo-gestiona-b3, .solo-reporta-b3 { display: none; }
+body.b3-gestiona .solo-gestiona-b3 { display: inline-block; }
+body.b3-reporta .solo-reporta-b3 { display: inline-block; }
+.b3 .btn-pequeno { white-space: nowrap; }
+.b3 > .tarjeta { margin-bottom: 16px; }
+.lista-b3 { margin: 0; padding-left: 18px; font-size: 0.88rem; line-height: 1.8; }
+
+/* tarjetas con los totales */
+.resumen-b3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 16px; }
+.dato-b3 { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px 12px; }
+.dato-b3 b { display: block; font-size: 1.4rem; color: #111827; }
+.dato-b3 span { font-size: 0.78rem; color: #6b7280; }
+
+/* grafico de barras hecho con html */
+.grafico-b3 { display: flex; flex-direction: column; gap: 7px; }
+.fila-barra { display: grid; grid-template-columns: 220px 1fr 44px; gap: 10px; align-items: center; font-size: 0.82rem; }
+.fila-barra .etiqueta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pista { display: flex; height: 18px; background: #f3f4f6; border-radius: 4px; overflow: hidden; }
+.segmento { height: 100%; }
+.fila-barra .cifra { text-align: right; font-weight: 600; }
+.leyenda-b3 { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.8rem; color: #4b5563; margin-top: 6px; }
+.leyenda-b3 i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+
+/* colores de las series */
+.c-preliminar { background: #9ca3af; }
+.c-activa { background: #f59e0b; }
+.c-critica { background: #dc2626; }
+.c-resuelta { background: #16a34a; }
+.c-mantenimiento { background: #f59e0b; }
+.c-fuera { background: #dc2626; }
+
+.etiqueta-estado { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 0.76rem; background: #e5e7eb; }
+.etiqueta-estado.habilitada { background: #dcfce7; color: #166534; }
+.etiqueta-estado.restringida, .etiqueta-estado.cierreParcial { background: #fef3c7; color: #92400e; }
+.etiqueta-estado.cierreTotal, .etiqueta-estado.cerradaPermanentemente { background: #fee2e2; color: #991b1b; }
+.etiqueta-estado.activa, .etiqueta-estado.resuelto, .etiqueta-estado.bajo { background: #dcfce7; color: #166534; }
+.etiqueta-estado.enMantenimiento, .etiqueta-estado.preliminar, .etiqueta-estado.medio, .etiqueta-estado.activo { background: #fef3c7; color: #92400e; }
+.etiqueta-estado.fueraDeServicio, .etiqueta-estado.critico { background: #fee2e2; color: #991b1b; }
+.etiqueta-estado.confirmado { background: #dbeafe; color: #1e40af; }
+
+.tabla-impresion { width: 100%; border-collapse: collapse; }
+.tabla-impresion tfoot td { font-weight: 700; border-top: 2px solid #374151; }
+
+/* en pantalla la tabla completa no se ve, solo al imprimir */
+.solo-imprimir { display: none; }
+
+/* al descargar el pdf solo se imprime el reporte elegido */
+@media print {
+  body.imprimiendo-b3 * { visibility: hidden; }
+  body.imprimiendo-b3 .reporte-b3:not(.reporte-imprimir) { display: none; }
+  body.imprimiendo-b3 .reporte-imprimir,
+  body.imprimiendo-b3 .reporte-imprimir * { visibility: visible; }
+  body.imprimiendo-b3 .reporte-imprimir { position: absolute; left: 0; top: 0; width: 100%; box-sizing: border-box; margin: 0; padding: 0; border: none; box-shadow: none; font-size: 11px; }
+  body.imprimiendo-b3 .reporte-imprimir h2 { font-size: 16px; }
+  body.imprimiendo-b3 .resumen-b3 { grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  body.imprimiendo-b3 .dato-b3 { padding: 6px 8px; }
+  body.imprimiendo-b3 .dato-b3 b { font-size: 15px; }
+  body.imprimiendo-b3 .tabla-impresion { table-layout: fixed; }
+  body.imprimiendo-b3 .tabla-impresion th, body.imprimiendo-b3 .tabla-impresion td { padding: 4px 3px; font-size: 9.5px; word-wrap: break-word; }
+  body.imprimiendo-b3 .reporte-imprimir .no-imprimir { display: none; }
+  body.imprimiendo-b3 .reporte-imprimir .solo-imprimir { display: block; }
+  .segmento, .dato-b3, .etiqueta-estado { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .fila-barra { grid-template-columns: 180px 1fr 40px; }
+}
