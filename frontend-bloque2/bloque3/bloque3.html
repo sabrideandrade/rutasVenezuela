@@ -1,0 +1,55 @@
+<!-- Pantallas del bloque 3. principal.js las coloca dentro de la pagina principal -->
+
+<div data-destino="menu">
+  <button type="button" data-vista="vista-reportes-transporte">Reportes de transporte</button>
+</div>
+
+<div data-destino="main">
+
+  <section id="vista-reportes-transporte" class="vista b3">
+
+    <!-- reporte 1 -->
+    <div id="rep-incidencias" class="tarjeta reporte-b3">
+      <div class="flex-entre encabezado-reporte">
+        <div>
+          <h2 style="margin:0;">Observatorio de infraestructura: incidencias por vía</h2>
+          <span class="texto-suave">Reportes preliminares, activos, críticos y resueltos de cada vía, con sus paradas asociadas</span>
+          <span class="texto-suave fecha-reporte"></span>
+        </div>
+        <div class="botones-reporte no-imprimir">
+          <button type="button" class="btn" data-recargar="incidencias">Actualizar</button>
+          <button type="button" class="btn btn-primario" data-imprimir="rep-incidencias">Descargar PDF</button>
+        </div>
+      </div>
+      <div id="ri-resumen" class="resumen-b3"></div>
+      <h3>Vías con más incidencias</h3>
+      <div id="ri-grafico" class="grafico-b3"></div>
+      <h3>Detalle por vía</h3>
+      <div id="ri-tabla" class="no-imprimir"></div>
+      <div id="ri-tabla-completa" class="solo-imprimir"></div>
+    </div>
+
+    <!-- reporte 2 -->
+    <div id="rep-paradas" class="tarjeta reporte-b3">
+      <div class="flex-entre encabezado-reporte">
+        <div>
+          <h2 style="margin:0;">Red de transporte por modalidad</h2>
+          <span class="texto-suave">Paradas por modalidad según su disponibilidad, accesibilidad, tarifa y frecuencia promedio</span>
+          <span class="texto-suave fecha-reporte"></span>
+        </div>
+        <div class="botones-reporte no-imprimir">
+          <button type="button" class="btn" data-recargar="paradas">Actualizar</button>
+          <button type="button" class="btn btn-primario" data-imprimir="rep-paradas">Descargar PDF</button>
+        </div>
+      </div>
+      <div id="rp-resumen" class="resumen-b3"></div>
+      <h3>Disponibilidad de las paradas por modalidad</h3>
+      <div id="rp-grafico" class="grafico-b3"></div>
+      <h3>Detalle por modalidad</h3>
+      <div id="rp-tabla" class="no-imprimir"></div>
+      <div id="rp-tabla-completa" class="solo-imprimir"></div>
+    </div>
+
+  </section>
+
+</div>
