@@ -1,8 +1,6 @@
 -- Proyecto RutasVenezuela - Bloque 1
 -- Iliany Rodriguez
 -- Datos de prueba adicionales (ampliacion)
--- No borra nada: si un dato ya existe se deja como esta (on conflict do nothing)
--- Se carga todo en una sola transaccion por los triggers de RR-15, RR-16, RR-19 y RR-20
 
 begin;
 

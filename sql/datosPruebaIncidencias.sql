@@ -1,7 +1,6 @@
 -- Proyecto RutasVenezuela - Bloque 1
 -- Iliany Rodriguez
 -- Datos de prueba de incidencias sobre hitos (datos inventados para el reporte de conservacion)
--- Se puede ejecutar mas de una vez: no repite las incidencias ni la institucion
 
 begin;
 

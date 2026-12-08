@@ -1,8 +1,6 @@
 -- Proyecto RutasVenezuela
 -- Tablas tramo e incidencia del bloque 3 (Leonardo)
--- Copiadas tal cual de su creacionTransporte.sql, sin el drop y sin sus triggers.
--- Se agregan porque el reporte de conservacion del patrimonio (P07) necesita las incidencias.
--- No toca las tablas via ni paradaTransporte que ya existen.
+
 
 create table if not exists tramo (
     "codigoVia" varchar(30) references via on delete cascade on update cascade,

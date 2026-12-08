@@ -90,6 +90,7 @@ function sumar(filas, clave) {
 const reportes = [
   {
     id: 'ranking',
+    codigo: 'P08 / HU-79-R',
     titulo: 'Ranking de rutas por calidad y seguridad',
     descripcion: 'Ordena las rutas por su calificación y su índice de seguridad promedio, con el número de evaluaciones y de recorridos completados. Sirve para saber qué rutas funcionan mejor y cuáles hay que revisar.',
     roles: ['institucion', 'administrador'],
@@ -132,6 +133,7 @@ const reportes = [
   },
   {
     id: 'conservacion',
+    codigo: 'P07 / HU-78-R',
     titulo: 'Estado de conservación del patrimonio',
     descripcion: 'Muestra cada hito con sus categorías, su estado operativo y de conservación, las incidencias activas por severidad, la fecha de la última incidencia y la calificación promedio. Los hitos con más incidencias críticas salen primero.',
     roles: ['institucion', 'administrador'],
@@ -178,6 +180,7 @@ const reportes = [
   },
   {
     id: 'hitosEstado',
+    codigo: 'Bloque 1',
     titulo: 'Hitos turísticos por estado',
     descripcion: 'Resume cuántos hitos hay en cada estado, cuántos son de libre acceso o con horario, cuántos están disponibles y cuántas actividades culturales y puntos de anclaje tienen.',
     roles: ['institucion', 'administrador'],
@@ -210,6 +213,7 @@ const reportes = [
   },
   {
     id: 'popularidad',
+    codigo: 'HU-77-R',
     titulo: 'Popularidad de las categorías',
     descripcion: 'Compara las categorías de hitos por número de visitas y por calificación promedio de las evaluaciones. Sirve para saber qué tipos de lugares atraen más a los visitantes.',
     roles: ['administrador'],
@@ -236,6 +240,7 @@ const reportes = [
   },
   {
     id: 'demografia',
+    codigo: 'HU-77-R',
     titulo: 'Demografía de los visitantes',
     descripcion: 'Muestra de qué países vienen los visitantes registrados y cuál es su idioma nativo, con la cantidad y el porcentaje de cada uno.',
     roles: ['administrador'],
@@ -402,7 +407,7 @@ function actualizarPorRol() {
 
   const selector = el('rpt-selector');
   selector.innerHTML = permitidos.map(function (r) {
-    return '<option value="' + esc(r.id) + '">' + esc(r.titulo) + '</option>';
+    return '<option value="' + esc(r.id) + '">' + esc(r.titulo) + ' (' + esc(r.codigo) + ')</option>';
   }).join('');
 
   if (!permitidos.some(function (r) { return r.id === estado.reporteId; })) {
@@ -491,7 +496,7 @@ function dibujarResultado() {
   const filas = filasOrdenadas();
 
   el('rpt-titulo').textContent = r.reporte.titulo;
-  el('rpt-subtitulo').textContent = 'Generado el ' + formatearFechaHora(r.generado) + ' | ' + r.descripcionFiltros;
+  el('rpt-subtitulo').textContent = r.reporte.codigo + ' | Generado el ' + formatearFechaHora(r.generado) + ' | ' + r.descripcionFiltros;
 
   el('rpt-kpis').innerHTML = filas.length
     ? r.reporte.resumen(r.filas).map(function (k) {
@@ -500,8 +505,8 @@ function dibujarResultado() {
     : '';
 
   el('rpt-thead').innerHTML = '<tr>' + columnas.map(function (c) {
-    let flecha = ' \u21C5';
-    if (estado.orden.clave === c.clave) flecha = estado.orden.dir > 0 ? ' \u25B2' : ' \u25BC';
+    let flecha = ' ⇅';
+    if (estado.orden.clave === c.clave) flecha = estado.orden.dir > 0 ? ' ▲' : ' ▼';
     return '<th class="rpt-th' + (esNumerica(c) ? ' rpt-num' : '') + '" data-clave="' + esc(c.clave) + '">' + esc(c.titulo) + flecha + '</th>';
   }).join('') + '</tr>';
 
@@ -541,6 +546,7 @@ function datosParaExportar() {
   const filas = filasOrdenadas();
   return {
     titulo: r.reporte.titulo,
+    codigo: r.reporte.codigo,
     generado: formatearFechaHora(r.generado),
     rol: nombreRol[r.rol] || r.rol,
     filtros: r.descripcionFiltros,
@@ -593,7 +599,7 @@ async function descargarPdf() {
     doc.setFontSize(9);
     let y = 84;
     const lineas = [
-      'Generado el ' + d.generado + '   |   Rol: ' + d.rol,
+      'Reporte ' + d.codigo + '   |   Generado el ' + d.generado + '   |   Rol: ' + d.rol,
       'Filtros: ' + d.filtros
     ];
     if (d.kpis.length) {
@@ -651,7 +657,7 @@ async function descargarExcel() {
 
     const hojaDatos = [
       ['RutasVenezuela - ' + d.titulo],
-      ['Generado el ' + d.generado + ' | Rol: ' + d.rol],
+      ['Reporte ' + d.codigo + ' | Generado el ' + d.generado + ' | Rol: ' + d.rol],
       ['Filtros: ' + d.filtros],
       d.kpis.length ? [d.kpis.map(function (k) { return k[0] + ': ' + k[1]; }).join(' | ')] : [],
       [],
@@ -705,7 +711,7 @@ function imprimirReporte(d) {
     + 'th{background:#1f2937;color:#fff;text-align:left;padding:6px}td{padding:5px 6px;border-bottom:1px solid #e5e7eb}'
     + '.n{text-align:right}tr:nth-child(even) td{background:#f9fafb}</style></head><body>'
     + '<h1>RutasVenezuela - ' + esc(d.titulo) + '</h1>'
-    + '<p>Generado el ' + esc(d.generado) + ' | Rol: ' + esc(d.rol) + '</p>'
+    + '<p>Reporte ' + esc(d.codigo) + ' | Generado el ' + esc(d.generado) + ' | Rol: ' + esc(d.rol) + '</p>'
     + '<p>Filtros: ' + esc(d.filtros) + '</p>'
     + '<table><thead><tr>' + encabezado + '</tr></thead><tbody>' + cuerpo + '</tbody></table></body></html>');
   ventana.document.close();
